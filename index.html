@@ -160,6 +160,98 @@
     .chevron { display: inline-block; width: 14px; font-size: 10px; color: var(--text-muted); transition: transform 0.15s; }
     .expanded .chevron { transform: rotate(90deg); }
     .agg-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--bg-sub); border: 1px solid var(--border-card); }
+    .analytics-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .kpi-card { background: var(--bg-sub); border: 1px solid var(--border-card); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+    .kpi-val { font-size: 18px; font-weight: 800; color: var(--text-main); }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { background: var(--bg-sub); border: 1px solid var(--border-card); border-radius: 8px; padding: 12px; }
+    .chart-box h3 { font-size: 13px; color: var(--accent-title); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--text-label); margin-bottom: 8px; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    .svg-wrap svg { display: block; width: 100%; height: auto; }
+    .annual-summary-wrap { margin-top: 10px; }
+    .annual-summary-wrap h3 { font-size: 13px; color: var(--accent-title); margin-bottom: 8px; }
+    select { padding: 6px 9px; font-size: 13px; border: 1px solid var(--border-input); border-radius: 6px; background: var(--bg-input); color: var(--text-main); }
+    .period-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .range-slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 250px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+    .range-slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-title);
+      gap: 8px;
+    }
+    .dual-range {
+      position: relative;
+      height: 22px;
+      display: flex;
+      align-items: center;
+    }
+    .dual-range-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-input);
+    }
+    .dual-range-fill {
+      position: absolute;
+      height: 5px;
+      border-radius: 999px;
+      background: #2563eb;
+    }
+    .dual-range input[type="range"] {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 22px;
+    }
+    .dual-range input[type="range"]::-webkit-slider-thumb {
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid var(--bg-card);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+    .dual-range input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid var(--bg-card);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -209,6 +301,7 @@
     </div>
     <div class="grid">
       <label>Heures réf.<input id="ref_nbHeures" type="number" step="0.01" /></label>
+      <label>Plafond SS mensuel réf. (€)<input id="ref_plafondSS" type="number" step="0.01" placeholder="3925.00" title="Plafond mensuel de la Sécurité sociale (PMSS) utilisé par défaut pour chaque mois" /></label>
       <label>Part patronale mut./prév. CSG (€)<input id="ref_partPatronaleMutuellePrevoyance" type="number" step="0.01" title="Calculée automatiquement depuis les lignes cochées Part patronale CSG (modifiable manuellement si besoin)" /></label>
       <label>Taux ticket restaurant salarié (€/ticket)<input id="ref_ticketsRestaurantSalarial" type="number" step="0.01" title="Part salariale par titre restaurant déduite entre Net social et Net avant impôt" /></label>
       <label>Taux PAS / net imp. (%)<input id="ref_tauxPasPct" type="number" step="0.01" /></label>
@@ -265,9 +358,15 @@
     <form id="moisForm">
       <div class="grid">
         <label>Mois (AAAA-MM)<input name="mois" required placeholder="AAAA-MM" /></label>
+        <label>Heures travaillées (h)<input name="heuresTravaillees" type="number" step="0.01" title="Heures effectivement travaillées (hors absence maladie)" /></label>
+        <label>Heures payées (h)<input name="heuresPayees" type="number" step="0.01" title="Heures rémunérées (incluant les heures d'absence maladie maintenues/payées)" /></label>
         <label>Nb tickets restaurant<input name="nbTicketsRestaurant" type="number" step="1" min="0" value="0" title="Nombre de tickets restaurant du mois (multiplié par le taux de référence)" oninput="recalculerDepuisTicketsRestaurant()" /></label>
         <label>Salaire Brut (€)<input name="brut" type="number" step="0.01" required oninput="recalculerCotisationsMoisDepuisBrut()" /></label>
+        <label>Plafond SS du mois (€)<input name="plafondSS" type="number" step="0.01" title="Plafond de la Sécurité sociale applicable au mois (proratisé si absence/entrée-sortie)" oninput="recalculerBaseSSDepuisBrutOuPlafond()" /></label>
+        <label>Base SS du mois (€)<input name="baseSS" type="number" step="0.01" title="Assiette plafonnée Sécurité sociale : min(Brut, Plafond SS), modifiable manuellement" /></label>
         <label>Total Cotisations salariales (€)<input name="cotisations" type="number" step="0.01" required oninput="recalculerNetsDepuisCotisations()" /></label>
+        <label>Total Cotisations patronales (€)<input name="cotisationsPatronales" type="number" step="0.01" value="0" title="Total des cotisations patronales du mois (saisie directe depuis le bulletin)" oninput="recalculerCoutSalarial()" /></label>
+        <label>Coût salarial total (€)<input name="coutSalarial" type="number" step="0.01" readonly title="Salaire Brut + Total Cotisations patronales" /></label>
         <label>Net social (€)<input name="netSocial" type="number" step="0.01" required oninput="recalculerDepuisNetSocial()" /></label>
         <label>Net avant impôt (€)<input name="netAvantImpot" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
         <label>Base IR PàS (€)<input name="netImposable" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
@@ -323,6 +422,120 @@
     </form>
   </div>
 
+  <!-- ANALYSE & GRAPHIQUES -->
+  <div class="card" id="panelAnalytics">
+    <div class="analytics-header">
+      <div>
+        <h2 style="margin:0;">Analyse & Graphiques</h2>
+        <p class="small" style="margin:2px 0 0;">Vue synthétique, évolution mensuelle, décomposition Brut → Net payé, pression fiscale/sociale et cumuls annuels.</p>
+      </div>
+      <div class="period-controls">
+        <label style="flex-direction:row; align-items:center; gap:6px;">
+          Raccourci :
+          <select id="filtreAnneeAnalytics" onchange="appliquerRaccourciAnneeAnalytics()">
+            <option value="ALL">Toutes les années</option>
+          </select>
+        </label>
+        <div class="range-slider-box" id="sliderPeriodeBox">
+          <div class="range-slider-header">
+            <span id="sliderPeriodeLabel">Plage : —</span>
+            <span id="sliderPeriodeCount" class="small">0 mois</span>
+          </div>
+          <div class="dual-range">
+            <div class="dual-range-track"></div>
+            <div class="dual-range-fill" id="sliderPeriodeFill"></div>
+            <input type="range" id="sliderMoisDebut" min="0" max="0" value="0" oninput="onSliderPeriodeChange('start')" />
+            <input type="range" id="sliderMoisFin" min="0" max="0" value="0" oninput="onSliderPeriodeChange('end')" />
+          </div>
+        </div>
+        <button type="button" class="ghost" id="btnToggleAnalytics" onclick="basculerVisibiliteAnalytics()">Masquer</button>
+      </div>
+    </div>
+
+    <div id="analyticsBody">
+      <div class="kpi-grid" id="analyticsKpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3>
+            <span>1. Évolution mensuelle : Brut, Net social & Net payé</span>
+          </h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#f97316;"></i>Coût salarial</span>
+            <span><i class="legend-dot" style="background:#3b82f6;"></i>Salaire Brut</span>
+            <span><i class="legend-dot" style="background:#8b5cf6;"></i>Net social</span>
+            <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
+          </div>
+          <div class="svg-wrap" id="chartEvolutionSalaires"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>
+            <span>2. Décomposition mensuelle du Salaire Brut</span>
+          </h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>PAS (Impôt)</span>
+            <span><i class="legend-dot" style="background:#06b6d4;"></i>Tickets rest.</span>
+            <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations sal.</span>
+          </div>
+          <div class="svg-wrap" id="chartDecompositionBrut"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>
+            <span>3. Taux effectifs : Cotisations salariales & PAS (%)</span>
+          </h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations / Brut (%)</span>
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>PAS / Net imposable (%)</span>
+            <span><i class="legend-dot" style="background:#6366f1;"></i>Taux global de retenue (%)</span>
+          </div>
+          <div class="svg-wrap" id="chartTauxEffectifs"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>
+            <span>4. Répartition des cotisations salariales par section</span>
+            <select id="filtreMoisCotisChart" onchange="rendreChartCotisationsSections()" style="font-size:12px; padding:3px 7px;">
+              <option value="ALL">Cumul période sélectionnée</option>
+            </select>
+          </h3>
+          <div class="svg-wrap" id="chartCotisationsSections"></div>
+        </div>
+      </div>
+
+      <div class="annual-summary-wrap">
+        <h3>Récapitulatif & Cumuls annuels (Heures, Plafond/Base SS, Coût employeur & Fiscalité)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Année</th>
+                <th>Mois</th>
+                <th>H. trav.</th>
+                <th>H. payées</th>
+                <th>Cumul Plafond SS (€)</th>
+                <th>Cumul Base SS (€)</th>
+                <th>Cumul Brut (€)</th>
+                <th>Cumul Cotis. pat. (€)</th>
+                <th>Cumul Coût sal. (€)</th>
+                <th>Cumul Cotis. sal. (€)</th>
+                <th>Cumul Net social (€)</th>
+                <th>Cumul Net imp. (€)</th>
+                <th>Cumul PAS (€)</th>
+                <th>Cumul Tickets (€)</th>
+                <th>Cumul Net payé (€)</th>
+                <th>Moy. Net / mois</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAnnuel"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TABLEAU DE BORD -->
   <div class="card">
     <h2>Tableau de bord — Suivi mensuel</h2>
@@ -331,13 +544,15 @@
         <thead>
           <tr>
             <th>Mois</th>
-            <th>Heures trav./payées</th>
-            <th>Total heures</th>
+            <th>H. trav. / payées</th>
+            <th>Plafond / Base SS (€)</th>
             <th>Tickets rest.</th>
             <th>Détail heures / taux</th>
             <th>Lignes brut (€)</th>
             <th>Brut (€)</th>
-            <th>Cotis. (€)</th>
+            <th>Cotis. pat. (€)</th>
+            <th>Coût sal. (€)</th>
+            <th>Cotis. sal. (€)</th>
             <th>Taux cotis. eff.</th>
             <th>Net social (€)</th>
             <th>Net imp. (€)</th>
@@ -355,7 +570,7 @@
 
   <script>
     const CHAMPS_REF = [
-      "nbHeures", "partPatronaleMutuellePrevoyance",
+      "nbHeures", "plafondSS", "partPatronaleMutuellePrevoyance",
       "ticketsRestaurantSalarial", "tauxPasPct"
     ];
 
@@ -478,9 +693,17 @@
       if (f.elements.tauxPasPct) {
         f.elements.tauxPasPct.value = mRefInit ? round2(mRefInit.tauxPas * 100) : 0;
       }
+      if (f.elements.plafondSS) {
+        f.elements.plafondSS.value = mRefInit && mRefInit.plafondSS > 0 ? mRefInit.plafondSS : 0;
+      }
+      if (f.elements.cotisationsPatronales) {
+        f.elements.cotisationsPatronales.value = 0;
+      }
       reinitialiserHeuresDepuisRef();
       rechargerLignesDepuisRef();
       rechargerCotisDepuisRef();
+      recalculerBaseSSDepuisBrutOuPlafond();
+      recalculerCoutSalarial();
       majBadgeTicketsRestoMois();
     }
 
@@ -496,6 +719,27 @@
       });
       if (f.elements.nbTicketsRestaurant && (row.nbTicketsRestaurant === undefined || row.nbTicketsRestaurant === null)) {
         f.elements.nbTicketsRestaurant.value = 0;
+      }
+      const hNormEdit = normaliserHeuresParTaux(row.heuresParTaux, m ? m.tauxHoraires : [], num(row.nbHeures));
+      const { heuresTravaillees: hTravDed, heuresPayees: hPayDed } = calculerHeuresTravailleesEtPayees(hNormEdit, row.nbHeures);
+      if (f.elements.heuresTravaillees) {
+        f.elements.heuresTravaillees.value = (row.heuresTravaillees !== undefined && row.heuresTravaillees !== null) ? num(row.heuresTravaillees) : hTravDed;
+      }
+      if (f.elements.heuresPayees) {
+        f.elements.heuresPayees.value = (row.heuresPayees !== undefined && row.heuresPayees !== null) ? num(row.heuresPayees) : hPayDed;
+      }
+      const brutRowEdit = num(row.brut);
+      const plafRowEdit = getPlafondSSMois(row, m);
+      if (f.elements.plafondSS) f.elements.plafondSS.value = plafRowEdit;
+      if (f.elements.baseSS) {
+        f.elements.baseSS.value = getBaseSSMois(row);
+      }
+      const patTotEdit = num(row.cotisationsPatronales);
+      if (f.elements.cotisationsPatronales) f.elements.cotisationsPatronales.value = patTotEdit;
+      if (f.elements.coutSalarial) {
+        f.elements.coutSalarial.value = (row.coutSalarial !== undefined && row.coutSalarial !== null)
+          ? num(row.coutSalarial)
+          : round2(brutRowEdit + patTotEdit);
       }
       if (f.elements.tauxPasPct) {
         if (row.tauxPasPct !== undefined && row.tauxPasPct !== null && String(row.tauxPasPct).trim() !== "") {
@@ -1814,6 +2058,107 @@
       calculerMoisDepuisComposantes();
     }
 
+    function estLibelleAbsenceMaladie(libelle) {
+      const s = String(libelle || "").toLowerCase();
+      return s.includes("maladie") || s.includes("arrêt") || s.includes("arret") || s.includes("absence");
+    }
+
+    function calculerHeuresTravailleesEtPayees(hList, fallbackHeures = 0) {
+      const liste = Array.isArray(hList) ? hList : [];
+      if (!liste.length) {
+        const fb = round2(num(fallbackHeures));
+        return { heuresTravaillees: fb, heuresPayees: fb, heuresMaladie: 0 };
+      }
+      let heuresTrav = 0;
+      let heuresMaladie = 0;
+      liste.forEach((item) => {
+        const h = num(item.heures);
+        if (estLibelleAbsenceMaladie(item.libelle)) {
+          heuresMaladie += h;
+        } else {
+          heuresTrav += h;
+        }
+      });
+      heuresTrav = round2(heuresTrav);
+      heuresMaladie = round2(heuresMaladie);
+      const heuresPayees = round2(heuresTrav + heuresMaladie);
+      return { heuresTravaillees: heuresTrav, heuresPayees, heuresMaladie };
+    }
+
+    function deduirePlafondSSDepuisLignes(lignesCotis, brut = null) {
+      const liste = Array.isArray(lignesCotis) ? lignesCotis : [];
+      if (!liste.length) return 0;
+      const cible = liste.find((l) => {
+        const lib = String(l?.libelle || "").toLowerCase();
+        return lib.includes("sécurité sociale (tr 1)") ||
+               lib.includes("securite sociale (tr 1)") ||
+               lib.includes("complémentaire (tr 1)") ||
+               lib.includes("complementaire (tr 1)");
+      }) || liste.find((l) => num(l?.plancher) === 0 && num(l?.plafond) > 0);
+
+      if (!cible) return 0;
+      const plafLigne = num(cible.plafond);
+      const baseLigne = num(cible.base);
+      if (brut !== null && num(brut) > 0 && baseLigne > 0 && baseLigne < num(brut)) {
+        return round2(baseLigne);
+      }
+      if (plafLigne > 0) return round2(plafLigne);
+      if (baseLigne > 0) return round2(baseLigne);
+      return 0;
+    }
+
+    function getPlafondSSRef(r = docJson.reference) {
+      const ref = r || {};
+      if (ref.plafondSS !== undefined && ref.plafondSS !== null && String(ref.plafondSS).trim() !== "" && num(ref.plafondSS) > 0) {
+        return num(ref.plafondSS);
+      }
+      return deduirePlafondSSDepuisLignes(ref.lignesCotisations, null);
+    }
+
+    function getPlafondSSMois(row, m = null) {
+      if (row && row.plafondSS !== undefined && row.plafondSS !== null && String(row.plafondSS).trim() !== "" && num(row.plafondSS) > 0) {
+        return num(row.plafondSS);
+      }
+      const brut = row ? num(row.brut) : null;
+      const deduitMois = deduirePlafondSSDepuisLignes(row?.lignesCotisations, brut);
+      if (deduitMois > 0) return deduitMois;
+      if (m && num(m.plafondSS) > 0) return num(m.plafondSS);
+      return getPlafondSSRef();
+    }
+
+    function getBaseSSMois(row) {
+      if (row && row.baseSS !== undefined && row.baseSS !== null && String(row.baseSS).trim() !== "" && num(row.baseSS) > 0) {
+        return num(row.baseSS);
+      }
+      const liste = Array.isArray(row?.lignesCotisations) ? row.lignesCotisations : [];
+      const ligneTot = liste.find((l) => {
+        const lib = String(l?.libelle || "").toLowerCase().trim();
+        return (lib === "sécurité sociale" || lib === "securite sociale" || lib.includes("sécurité sociale (tot")) && num(l?.base) > 0;
+      });
+      if (ligneTot) return round2(num(ligneTot.base));
+      return round2(Math.max(0, num(row?.brut)));
+    }
+
+    function calculerBaseSS(brut, plafondSS) {
+      return round2(Math.max(0, num(brut)));
+    }
+
+    function recalculerBaseSSDepuisBrutOuPlafond() {
+      const f = document.getElementById("moisForm");
+      if (!f || !f.elements.baseSS) return;
+      const brut = num(f.elements.brut?.value);
+      const plaf = num(f.elements.plafondSS?.value);
+      f.elements.baseSS.value = calculerBaseSS(brut, plaf);
+    }
+
+    function recalculerCoutSalarial() {
+      const f = document.getElementById("moisForm");
+      if (!f || !f.elements.coutSalarial) return;
+      const brut = num(f.elements.brut?.value);
+      const cotisPat = num(f.elements.cotisationsPatronales?.value);
+      f.elements.coutSalarial.value = round2(brut + cotisPat);
+    }
+
     function getMetriquesRef() {
       const r = docJson.reference || {};
       const h = num(r.nbHeures);
@@ -1831,6 +2176,7 @@
 
       return {
         nbHeures: h,
+        plafondSS: getPlafondSSRef(r),
         partPatronaleMutuellePrevoyance: patCsg,
         ticketsRestaurantSalarial: num(r.ticketsRestaurantSalarial),
         tauxHoraires: tauxList,
@@ -1849,7 +2195,12 @@
       const r = docJson.reference || {};
       for (const k of CHAMPS_REF) {
         const el = document.getElementById("ref_" + k);
-        if (el) el.value = r[k] ?? 0;
+        if (!el) continue;
+        if (k === "plafondSS") {
+          el.value = getPlafondSSRef(r);
+        } else {
+          el.value = r[k] ?? 0;
+        }
       }
       rendreEditeurTauxRef(r.tauxHoraires);
       rendreEditeurLignes("refLignesContainer", r.lignesBrut, majTotalRefLignes);
@@ -1986,6 +2337,8 @@
       const m = getMetriquesRef();
       const f = document.getElementById("moisForm");
       const brut = num(f.elements.brut.value);
+      recalculerBaseSSDepuisBrutOuPlafond();
+      recalculerCoutSalarial();
       if (!m) return;
 
       const lignesActuelles = lireCotisMoisDepuisConteneur();
@@ -2007,6 +2360,10 @@
       if (!m) return;
 
       const heuresList = lireHeuresMoisDepuisConteneur();
+      const { heuresTravaillees, heuresPayees } = calculerHeuresTravailleesEtPayees(heuresList, m.nbHeures);
+      if (f.elements.heuresTravaillees) f.elements.heuresTravaillees.value = heuresTravaillees;
+      if (f.elements.heuresPayees) f.elements.heuresPayees.value = heuresPayees;
+
       const totalHeuresBrut = heuresList.reduce((acc, hItem) => {
         const taux = m.tauxMap.get(hItem.libelle) ?? (hItem.taux !== undefined ? num(hItem.taux) : 0);
         return acc + (num(hItem.heures) * taux);
@@ -2025,15 +2382,29 @@
       const brutVal = num(fd.get("brut"));
       const nbTicketsVal = num(fd.get("nbTicketsRestaurant"));
       const nbHeuresVal = heuresList.length > 0 ? num(heuresList[0].heures) : getHeuresBaseDepuisFormulaire(0);
+      const { heuresTravaillees: hTravCalc, heuresPayees: hPayCalc } = calculerHeuresTravailleesEtPayees(heuresList, nbHeuresVal);
+      const hTravVal = String(fd.get("heuresTravaillees") ?? "").trim() !== "" ? num(fd.get("heuresTravaillees")) : hTravCalc;
+      const hPayVal = String(fd.get("heuresPayees") ?? "").trim() !== "" ? num(fd.get("heuresPayees")) : hPayCalc;
+      const plafSSVal = num(fd.get("plafondSS"));
+      const baseSSVal = String(fd.get("baseSS") ?? "").trim() !== "" ? num(fd.get("baseSS")) : calculerBaseSS(brutVal, plafSSVal);
+      const cotisPatVal = num(fd.get("cotisationsPatronales"));
+      const coutSalVal = round2(brutVal + cotisPatVal);
+
       const item = {
         mois: fd.get("mois").trim(),
         nbHeures: nbHeuresVal,
+        heuresTravaillees: hTravVal,
+        heuresPayees: hPayVal,
+        plafondSS: plafSSVal,
+        baseSS: baseSSVal,
         nbTicketsRestaurant: nbTicketsVal,
         partPatronaleMutuellePrevoyance: getPartPatCsgMois(brutVal, lignesCotis, true),
         heuresParTaux: heuresList,
         lignesBrut: lireLignesDepuisConteneur("moisLignesContainer"),
         lignesCotisations: lignesCotis,
         brut: brutVal,
+        cotisationsPatronales: cotisPatVal,
+        coutSalarial: coutSalVal,
         cotisations: num(fd.get("cotisations")),
         netSocial: num(fd.get("netSocial")),
         netImposable: num(fd.get("netImposable")),
@@ -2061,7 +2432,7 @@
 
     function construireBlocDetailsMois(row, hList, lignesMois, cotisSource, infoCalc) {
       const m = getMetriquesRef();
-      const { brut, cotisations, netSocial, netImposable, netAvantImpot, pas, netPaye, csgNonDed, partPatImp, nbTicketsMois, montantTicketsMois, patCsgMois } = infoCalc;
+      const { brut, cotisations, cotisationsPatronales, coutSalarial, heuresTravaillees, heuresPayees, plafondSS, baseSS, netSocial, netImposable, netAvantImpot, pas, netPaye, csgNonDed, partPatImp, nbTicketsMois, montantTicketsMois, patCsgMois } = infoCalc;
 
       const hListNonZero = hList.filter((h) => {
         const taux = m ? (m.tauxMap.get(h.libelle) ?? 0) : 0;
@@ -2108,11 +2479,15 @@
       return `
         <div class="detail-grid">
           <div class="detail-card">
-            <h4>Rémunération & Heures</h4>
+            <h4>Rémunération, Heures & Coût Employeur</h4>
             <ul class="detail-list">
               ${heuresItemsHtml}
               ${brutItemsHtml}
-              <li><span><strong>Total Salaire Brut</strong></span><strong>${fmt(brut)} €</strong></li>
+              <li class="total-step"><span><strong>Total Salaire Brut</strong></span><strong>${fmt(brut)} €</strong></li>
+              <li><span>Heures travaillées / Heures payées</span><span>${fmt(heuresTravaillees)} h / <strong>${fmt(heuresPayees)} h</strong></span></li>
+              <li><span>Plafond SS / Base SS</span><span>${fmt(plafondSS)} € / <strong>${fmt(baseSS)} €</strong></span></li>
+              <li><span>Total cotisations patronales</span><span>+ ${fmt(cotisationsPatronales)} €</span></li>
+              <li class="grand-total"><span><strong>= Coût salarial total</strong></span><strong>${fmt(coutSalarial)} €</strong></li>
             </ul>
           </div>
           <div class="detail-card">
@@ -2154,7 +2529,7 @@
 
       if (tri.length === 0) {
         const trVide = document.createElement("tr");
-        trVide.innerHTML = `<td colspan="16" style="text-align:center; padding:18px; color:var(--text-muted);">Aucun mois enregistré. Cliquez sur <strong>+ Ajouter un mois</strong> ou importez un fichier JSON.</td>`;
+        trVide.innerHTML = `<td colspan="18" style="text-align:center; padding:18px; color:var(--text-muted);">Aucun mois enregistré. Cliquez sur <strong>+ Ajouter un mois</strong> ou importez un fichier JSON.</td>`;
         tbody.appendChild(trVide);
       }
 
@@ -2163,14 +2538,19 @@
         const isExpanded = expandedMoisSet.has(moisKey);
 
         const hList = normaliserHeuresParTaux(row.heuresParTaux, m ? m.tauxHoraires : [], num(row.nbHeures) || (m ? m.nbHeures : 0));
-        const hTravPayees = num(row.nbHeures) || (hList[0] ? num(hList[0].heures) : 0);
-        const totalHeures = hList.reduce((acc, x) => acc + num(x.heures), 0);
+        const { heuresTravaillees: hTravDed, heuresPayees: hPayDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
+        const heuresTravaillees = (row.heuresTravaillees !== undefined && row.heuresTravaillees !== null) ? num(row.heuresTravaillees) : hTravDed;
+        const heuresPayees = (row.heuresPayees !== undefined && row.heuresPayees !== null) ? num(row.heuresPayees) : hPayDed;
         const detailHeuresTxt = hList.filter((x) => num(x.heures) !== 0).map((x) => `${x.libelle}: ${x.heures}h`).join(" · ") || "—";
 
         const lignesMois = normaliserLignes(row.lignesBrut);
         const totalLignesMois = sommeLignes(lignesMois);
 
         const brut = num(row.brut);
+        const plafondSS = getPlafondSSMois(row, m);
+        const baseSS = getBaseSSMois(row);
+        const cotisationsPatronales = num(row.cotisationsPatronales);
+        const coutSalarial = (row.coutSalarial !== undefined && row.coutSalarial !== null) ? num(row.coutSalarial) : round2(brut + cotisationsPatronales);
         const cotisations = num(row.cotisations);
         const netSocial = num(row.netSocial);
         const pas = num(row.pas);
@@ -2241,12 +2621,14 @@
         tr.title = "Cliquer pour afficher ou masquer le détail complet de ce mois";
         tr.innerHTML = `
           <td><span class="chevron">▶</span> <strong>${moisKey}</strong></td>
-          <td>${fmt(hTravPayees)}</td>
-          <td>${fmt(totalHeures)}</td>
+          <td>${fmt(heuresTravaillees)} / <strong>${fmt(heuresPayees)}</strong> h</td>
+          <td>${fmt(plafondSS)} / <strong>${fmt(baseSS)}</strong></td>
           <td>${ticketsTxt}</td>
           <td style="text-align:left">${detailHeuresTxt}</td>
           <td>${fmt(totalLignesMois)}</td>
           <td>${fmt(brut)}</td>
+          <td>${fmt(cotisationsPatronales)}</td>
+          <td><strong>${fmt(coutSalarial)}</strong></td>
           <td>${fmt(cotisations)}</td>
           <td>${ecartCotisTxt}</td>
           <td>${fmt(netSocial)}</td>
@@ -2299,10 +2681,16 @@
           const trDetail = document.createElement("tr");
           trDetail.className = "detail-row";
           const tdDetail = document.createElement("td");
-          tdDetail.colSpan = 16;
+          tdDetail.colSpan = 18;
           tdDetail.innerHTML = construireBlocDetailsMois(row, hList, lignesMois, cotisSource, {
             brut,
             cotisations,
+            cotisationsPatronales,
+            coutSalarial,
+            heuresTravaillees,
+            heuresPayees,
+            plafondSS,
+            baseSS,
             netSocial,
             netImposable,
             netAvantImpot,
@@ -2322,8 +2710,575 @@
       document.getElementById("status").textContent = `${tri.length} mois`;
     }
 
+    function basculerVisibiliteAnalytics() {
+      const body = document.getElementById("analyticsBody");
+      const btn = document.getElementById("btnToggleAnalytics");
+      if (!body || !btn) return;
+      const hidden = body.classList.toggle("hidden");
+      btn.textContent = hidden ? "Afficher" : "Masquer";
+    }
+
+    function enrichirMoisPourAnalyse(row, m) {
+      const brut = num(row.brut);
+      const cotisations = num(row.cotisations);
+      const cotisationsPatronales = num(row.cotisationsPatronales);
+      const coutSalarial = (row.coutSalarial !== undefined && row.coutSalarial !== null)
+        ? num(row.coutSalarial)
+        : round2(brut + cotisationsPatronales);
+      const plafondSS = getPlafondSSMois(row, m);
+      const baseSS = getBaseSSMois(row);
+      const netSocial = num(row.netSocial);
+      const pas = num(row.pas);
+      const netPaye = num(row.netPaye);
+
+      const hList = normaliserHeuresParTaux(
+        row.heuresParTaux,
+        m ? m.tauxHoraires : [],
+        num(row.nbHeures) || (m ? m.nbHeures : 0)
+      );
+      const { heuresTravaillees: hTravDed, heuresPayees: hPayDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
+      const heuresTravaillees = (row.heuresTravaillees !== undefined && row.heuresTravaillees !== null) ? num(row.heuresTravaillees) : hTravDed;
+      const heuresPayees = (row.heuresPayees !== undefined && row.heuresPayees !== null) ? num(row.heuresPayees) : hPayDed;
+      const totalHeures = round2(hList.reduce((acc, x) => acc + num(x.heures), 0));
+
+      const cotisSource = Array.isArray(row.lignesCotisations) && row.lignesCotisations.length > 0
+        ? row.lignesCotisations
+        : (m ? calculerGrilleCotisations(m.lignesCotisations, brut, calculerPartPatronaleCsg(m.lignesCotisations, brut)) : []);
+
+      const { csgNonDed, partPatImp } = calculerElementsNetImposable(cotisSource, brut);
+      const netImposable = row.netImposable !== undefined && row.netImposable !== null
+        ? num(row.netImposable)
+        : round2(netSocial + csgNonDed + partPatImp);
+
+      const hasExplicitTickets = row.nbTicketsRestaurant !== undefined && row.nbTicketsRestaurant !== null && String(row.nbTicketsRestaurant).trim() !== "";
+      const nbTicketsMois = hasExplicitTickets ? num(row.nbTicketsRestaurant) : 0;
+      const montantTicketsMois = calculerMontantTicketsRestoMois(
+        nbTicketsMois,
+        m ? m.ticketsRestaurantSalarial : 0,
+        hasExplicitTickets
+      );
+      const netAvantImpot = row.netAvantImpot !== undefined && row.netAvantImpot !== null
+        ? num(row.netAvantImpot)
+        : round2(netSocial - montantTicketsMois);
+
+      const moisKey = String(row.mois ?? "").trim();
+      const annee = /^(\d{4})/.test(moisKey) ? moisKey.slice(0, 4) : "Autre";
+
+      return {
+        mois: moisKey,
+        annee,
+        heuresTravaillees,
+        heuresPayees,
+        totalHeures,
+        plafondSS,
+        baseSS,
+        brut,
+        cotisationsPatronales,
+        coutSalarial,
+        cotisations,
+        netSocial,
+        netImposable,
+        netAvantImpot,
+        pas,
+        montantTicketsMois,
+        netPaye,
+        cotisSource,
+        tauxCotisPct: brut > 0 ? (cotisations / brut) * 100 : 0,
+        tauxPasPct: netImposable > 0 ? (pas / netImposable) * 100 : 0,
+        tauxRetenueGlobalePct: brut > 0 ? ((brut - netPaye) / brut) * 100 : 0
+      };
+    }
+
+    function rendreSvgCourbesMultiples(containerId, labels, series, unit = "€", minZero = true) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (!labels.length) {
+        el.innerHTML = `<p class="small" style="padding:16px 0; text-align:center;">Aucune donnée à afficher.</p>`;
+        return;
+      }
+
+      const W = 580, H = 230;
+      const padL = 56, padR = 16, padT = 16, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const allVals = series.flatMap((s) => s.values);
+      let minV = minZero ? 0 : Math.min(...allVals);
+      let maxV = Math.max(...allVals, 1);
+      if (maxV === minV) maxV = minV + 1;
+      const span = maxV - minV;
+
+      const xPos = (i) => labels.length === 1 ? padL + plotW / 2 : padL + (i / (labels.length - 1)) * plotW;
+      const yPos = (v) => padT + plotH - ((v - minV) / span) * plotH;
+
+      let gridHtml = "";
+      const ticks = 4;
+      for (let t = 0; t <= ticks; t++) {
+        const val = minV + (span * t) / ticks;
+        const y = yPos(val);
+        const lbl = unit === "€"
+          ? Math.round(val).toLocaleString("fr-FR") + " €"
+          : val.toFixed(1).replace(".", ",") + " %";
+        gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-card)" stroke-dasharray="3,3" />`;
+        gridHtml += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${lbl}</text>`;
+      }
+
+      let xLabelsHtml = "";
+      const stepX = Math.max(1, Math.ceil(labels.length / 8));
+      labels.forEach((lbl, i) => {
+        if (i % stepX === 0 || i === labels.length - 1) {
+          xLabelsHtml += `<text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${lbl}</text>`;
+        }
+      });
+
+      let linesHtml = "";
+      series.forEach((s) => {
+        const pts = s.values.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+        if (s.values.length > 1) {
+          linesHtml += `<polyline fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />`;
+        }
+        s.values.forEach((v, i) => {
+          const valFmt = unit === "€" ? `${fmt(v)} €` : `${v.toFixed(2).replace(".", ",")} %`;
+          linesHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.6" fill="${s.color}" stroke="var(--bg-card)" stroke-width="1.2"><title>${labels[i]} — ${s.name} : ${valFmt}</title></circle>`;
+        });
+      });
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${gridHtml}${xLabelsHtml}${linesHtml}</svg>`;
+    }
+
+    function rendreSvgBarresEmpilees(containerId, items) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (!items.length) {
+        el.innerHTML = `<p class="small" style="padding:16px 0; text-align:center;">Aucune donnée à afficher.</p>`;
+        return;
+      }
+
+      const W = 580, H = 230;
+      const padL = 56, padR = 16, padT = 16, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxBrut = Math.max(...items.map((d) => Math.max(d.brut, d.netPaye + d.pas + d.montantTicketsMois + d.cotisations)), 1);
+      const yPos = (v) => padT + plotH - (v / maxBrut) * plotH;
+
+      let gridHtml = "";
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxBrut * t) / 4;
+        const y = yPos(val);
+        gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-card)" stroke-dasharray="3,3" />`;
+        gridHtml += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${Math.round(val).toLocaleString("fr-FR")} €</text>`;
+      }
+
+      const slotW = plotW / items.length;
+      const barW = Math.min(34, Math.max(8, slotW * 0.62));
+      const stepX = Math.max(1, Math.ceil(items.length / 8));
+      let barsHtml = "";
+
+      items.forEach((d, i) => {
+        const cx = padL + slotW * (i + 0.5);
+        const x = cx - barW / 2;
+        const segments = [
+          { label: "Net payé", val: Math.max(0, d.netPaye), color: "#10b981" },
+          { label: "PAS", val: Math.max(0, d.pas), color: "#f59e0b" },
+          { label: "Tickets rest.", val: Math.max(0, d.montantTicketsMois), color: "#06b6d4" },
+          { label: "Cotisations", val: Math.max(0, d.cotisations), color: "#ef4444" }
+        ];
+
+        let cumul = 0;
+        segments.forEach((seg) => {
+          if (seg.val <= 0) return;
+          const yTop = yPos(cumul + seg.val);
+          const yBot = yPos(cumul);
+          const h = Math.max(1, yBot - yTop);
+          barsHtml += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${seg.color}"><title>${d.mois} — ${seg.label} : ${fmt(seg.val)} € (Brut : ${fmt(d.brut)} €)</title></rect>`;
+          cumul += seg.val;
+        });
+
+        if (i % stepX === 0 || i === items.length - 1) {
+          barsHtml += `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${d.mois}</text>`;
+        }
+      });
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${gridHtml}${barsHtml}</svg>`;
+    }
+
+    let cacheDonneesAnalytics = [];
+
+    function rendreChartCotisationsSections() {
+      const el = document.getElementById("chartCotisationsSections");
+      const selMois = document.getElementById("filtreMoisCotisChart");
+      if (!el || !selMois) return;
+
+      const cible = selMois.value;
+      const subset = cible === "ALL"
+        ? cacheDonneesAnalytics
+        : cacheDonneesAnalytics.filter((d) => d.mois === cible);
+
+      if (!subset.length) {
+        el.innerHTML = `<p class="small" style="padding:16px 0; text-align:center;">Aucune cotisation détaillée disponible.</p>`;
+        return;
+      }
+
+      const mapSec = new Map();
+      subset.forEach((d) => {
+        (d.cotisSource || []).forEach((c) => {
+          const sec = String(c.section || "Autres").trim() || "Autres";
+          mapSec.set(sec, round2((mapSec.get(sec) || 0) + num(c.montant)));
+        });
+      });
+
+      const entries = [...mapSec.entries()]
+        .filter(([, val]) => val !== 0)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+
+      if (!entries.length) {
+        el.innerHTML = `<p class="small" style="padding:16px 0; text-align:center;">Aucune cotisation chiffrée sur cette sélection.</p>`;
+        return;
+      }
+
+      const totalSec = entries.reduce((acc, [, v]) => acc + Math.max(0, v), 0) || 1;
+      const maxVal = Math.max(...entries.map(([, v]) => Math.abs(v)), 1);
+      const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#6366f1", "#64748b"];
+
+      const rowH = 28;
+      const W = 580;
+      const H = Math.max(140, entries.length * rowH + 24);
+      const labelW = 145;
+      const valW = 115;
+      const barMaxW = W - labelW - valW - 12;
+
+      let rowsSvg = "";
+      entries.forEach(([sec, val], idx) => {
+        const y = 12 + idx * rowH;
+        const w = Math.max(2, (Math.abs(val) / maxVal) * barMaxW);
+        const partPct = (Math.max(0, val) / totalSec) * 100;
+        const col = colors[idx % colors.length];
+        const secShort = sec.length > 21 ? sec.slice(0, 20) + "…" : sec;
+
+        rowsSvg += `
+          <text x="${labelW - 8}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="var(--text-label)"><title>${sec}</title>${secShort}</text>
+          <rect x="${labelW}" y="${y + 3}" width="${barMaxW}" height="15" rx="4" fill="var(--border-card)" opacity="0.35" />
+          <rect x="${labelW}" y="${y + 3}" width="${w.toFixed(1)}" height="15" rx="4" fill="${col}"><title>${sec} : ${fmt(val)} € (${partPct.toFixed(1)} %)</title></rect>
+          <text x="${labelW + barMaxW + 8}" y="${y + 14}" text-anchor="start" font-size="10.5" font-weight="700" fill="var(--text-main)">${fmt(val)} € (${partPct.toFixed(0)}%)</text>
+        `;
+      });
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${rowsSvg}</svg>`;
+    }
+
+    let periodeSliderRange = { startMois: null, endMois: null };
+
+    function appliquerRaccourciAnneeAnalytics() {
+      const m = getMetriquesRef();
+      const liste = Array.isArray(docJson.mois) ? docJson.mois : [];
+      const tri = [...liste]
+        .sort((a, b) => String(a.mois).localeCompare(String(b.mois)))
+        .map((r) => enrichirMoisPourAnalyse(r, m));
+
+      const selAnnee = document.getElementById("filtreAnneeAnalytics");
+      const val = selAnnee ? selAnnee.value : "ALL";
+      if (!tri.length) {
+        periodeSliderRange = { startMois: null, endMois: null };
+      } else if (val === "ALL") {
+        periodeSliderRange = { startMois: tri[0].mois, endMois: tri[tri.length - 1].mois };
+      } else {
+        const sub = tri.filter((d) => d.annee === val);
+        if (sub.length) {
+          periodeSliderRange = { startMois: sub[0].mois, endMois: sub[sub.length - 1].mois };
+        }
+      }
+      rendreAnalytics();
+    }
+
+    function onSliderPeriodeChange(source) {
+      const m = getMetriquesRef();
+      const liste = Array.isArray(docJson.mois) ? docJson.mois : [];
+      const tri = [...liste]
+        .sort((a, b) => String(a.mois).localeCompare(String(b.mois)))
+        .map((r) => enrichirMoisPourAnalyse(r, m));
+      if (!tri.length) return;
+
+      const inpStart = document.getElementById("sliderMoisDebut");
+      const inpEnd = document.getElementById("sliderMoisFin");
+      let idxStart = Number.parseInt(inpStart.value, 10) || 0;
+      let idxEnd = Number.parseInt(inpEnd.value, 10) || 0;
+
+      if (source === "start" && idxStart > idxEnd) {
+        idxEnd = idxStart;
+        inpEnd.value = idxEnd;
+      } else if (source === "end" && idxEnd < idxStart) {
+        idxStart = idxEnd;
+        inpStart.value = idxStart;
+      }
+
+      periodeSliderRange = {
+        startMois: tri[idxStart].mois,
+        endMois: tri[idxEnd].mois
+      };
+
+      const selAnnee = document.getElementById("filtreAnneeAnalytics");
+      if (selAnnee) {
+        if (idxStart === 0 && idxEnd === tri.length - 1) {
+          selAnnee.value = "ALL";
+        } else if (tri[idxStart].annee === tri[idxEnd].annee) {
+          const an = tri[idxStart].annee;
+          const allAn = tri.filter((d) => d.annee === an);
+          if (allAn.length === (idxEnd - idxStart + 1)) {
+            selAnnee.value = an;
+          } else {
+            selAnnee.value = "CUSTOM";
+          }
+        } else {
+          selAnnee.value = "CUSTOM";
+        }
+      }
+
+      rendreAnalytics();
+    }
+
+    function rendreAnalytics() {
+      const m = getMetriquesRef();
+      const liste = Array.isArray(docJson.mois) ? docJson.mois : [];
+      const tri = [...liste]
+        .sort((a, b) => String(a.mois).localeCompare(String(b.mois)))
+        .map((r) => enrichirMoisPourAnalyse(r, m));
+
+      const inpStart = document.getElementById("sliderMoisDebut");
+      const inpEnd = document.getElementById("sliderMoisFin");
+      const fillEl = document.getElementById("sliderPeriodeFill");
+      const lblRange = document.getElementById("sliderPeriodeLabel");
+      const lblCount = document.getElementById("sliderPeriodeCount");
+
+      let idxStart = 0;
+      let idxEnd = Math.max(0, tri.length - 1);
+
+      if (tri.length > 0) {
+        const foundStart = periodeSliderRange.startMois
+          ? tri.findIndex((d) => d.mois === periodeSliderRange.startMois)
+          : 0;
+        const foundEnd = periodeSliderRange.endMois
+          ? tri.findIndex((d) => d.mois === periodeSliderRange.endMois)
+          : tri.length - 1;
+        idxStart = foundStart >= 0 ? foundStart : 0;
+        idxEnd = foundEnd >= 0 ? foundEnd : tri.length - 1;
+        if (idxStart > idxEnd) idxStart = idxEnd;
+        periodeSliderRange = { startMois: tri[idxStart].mois, endMois: tri[idxEnd].mois };
+      } else {
+        periodeSliderRange = { startMois: null, endMois: null };
+      }
+
+      if (inpStart && inpEnd) {
+        const maxIdx = Math.max(0, tri.length - 1);
+        inpStart.min = 0;
+        inpStart.max = maxIdx;
+        inpStart.value = idxStart;
+        inpEnd.min = 0;
+        inpEnd.max = maxIdx;
+        inpEnd.value = idxEnd;
+        inpStart.disabled = tri.length <= 1;
+        inpEnd.disabled = tri.length <= 1;
+
+        if (fillEl) {
+          if (maxIdx === 0) {
+            fillEl.style.left = "0%";
+            fillEl.style.width = "100%";
+          } else {
+            const p1 = (idxStart / maxIdx) * 100;
+            const p2 = (idxEnd / maxIdx) * 100;
+            fillEl.style.left = `${p1}%`;
+            fillEl.style.width = `${Math.max(0, p2 - p1)}%`;
+          }
+        }
+      }
+
+      // Mise à jour du sélecteur d'année (raccourci + état personnalisé)
+      const selAnnee = document.getElementById("filtreAnneeAnalytics");
+      if (selAnnee) {
+        const annees = [...new Set(tri.map((d) => d.annee))].sort();
+        selAnnee.innerHTML =
+          `<option value="ALL">Toutes les années (${tri.length} mois)</option>` +
+          annees.map((a) => `<option value="${a}">Année ${a}</option>`).join("") +
+          `<option value="CUSTOM" disabled>Plage personnalisée</option>`;
+
+        if (tri.length === 0 || (idxStart === 0 && idxEnd === tri.length - 1)) {
+          selAnnee.value = "ALL";
+        } else if (tri[idxStart].annee === tri[idxEnd].annee && tri.filter((d) => d.annee === tri[idxStart].annee).length === (idxEnd - idxStart + 1)) {
+          selAnnee.value = tri[idxStart].annee;
+        } else {
+          selAnnee.value = "CUSTOM";
+        }
+      }
+
+      const filtres = tri.length > 0 ? tri.slice(idxStart, idxEnd + 1) : [];
+      cacheDonneesAnalytics = filtres;
+
+      if (lblRange && lblCount) {
+        if (!filtres.length) {
+          lblRange.textContent = "Plage : —";
+          lblCount.textContent = "0 mois";
+        } else if (filtres.length === 1) {
+          lblRange.textContent = `Mois : ${filtres[0].mois}`;
+          lblCount.textContent = "1 mois";
+        } else {
+          lblRange.textContent = `${filtres[0].mois} → ${filtres[filtres.length - 1].mois}`;
+          lblCount.textContent = `${filtres.length} mois`;
+        }
+      }
+
+      // Mise à jour du sélecteur de mois pour le graphique des cotisations par section
+      const selMoisCotis = document.getElementById("filtreMoisCotisChart");
+      if (selMoisCotis) {
+        const prevMois = selMoisCotis.value || "ALL";
+        selMoisCotis.innerHTML = `<option value="ALL">Cumul période (${filtres.length} mois)</option>` +
+          filtres.map((d) => `<option value="${d.mois}">${d.mois}</option>`).join("");
+        selMoisCotis.value = filtres.some((d) => d.mois === prevMois) ? prevMois : "ALL";
+      }
+
+      // 1. KPIs
+      const kpiContainer = document.getElementById("analyticsKpis");
+      if (kpiContainer) {
+        if (!filtres.length) {
+          kpiContainer.innerHTML = `<div class="kpi-card"><span class="kpi-label">Aucune donnée</span><span class="kpi-val">—</span><span class="kpi-sub">Ajoutez ou importez des bulletins pour activer l'analyse.</span></div>`;
+        } else {
+          const n = filtres.length;
+          const sumHTrav = round2(filtres.reduce((a, d) => a + d.heuresTravaillees, 0));
+          const sumHPay = round2(filtres.reduce((a, d) => a + d.heuresPayees, 0));
+          const diffHMaladie = round2(sumHPay - sumHTrav);
+          const sumPlafondSS = round2(filtres.reduce((a, d) => a + d.plafondSS, 0));
+          const sumBaseSS = round2(filtres.reduce((a, d) => a + d.baseSS, 0));
+          const sumBrut = round2(filtres.reduce((a, d) => a + d.brut, 0));
+          const sumCotisPat = round2(filtres.reduce((a, d) => a + d.cotisationsPatronales, 0));
+          const sumCoutSal = round2(filtres.reduce((a, d) => a + d.coutSalarial, 0));
+          const sumCotis = round2(filtres.reduce((a, d) => a + d.cotisations, 0));
+          const sumNetSocial = round2(filtres.reduce((a, d) => a + d.netSocial, 0));
+          const sumNetImp = round2(filtres.reduce((a, d) => a + d.netImposable, 0));
+          const sumPas = round2(filtres.reduce((a, d) => a + d.pas, 0));
+          const sumNetPaye = round2(filtres.reduce((a, d) => a + d.netPaye, 0));
+          const dernier = filtres[filtres.length - 1];
+          const avantDernier = filtres.length >= 2 ? filtres[filtres.length - 2] : null;
+          const diffDernier = avantDernier ? round2(dernier.netPaye - avantDernier.netPaye) : null;
+          const tauxCotisMoy = sumBrut > 0 ? (sumCotis / sumBrut) * 100 : 0;
+          const tauxPasMoy = sumNetImp > 0 ? (sumPas / sumNetImp) * 100 : 0;
+          const ratioNetBrut = sumBrut > 0 ? (sumNetPaye / sumBrut) * 100 : 0;
+
+          kpiContainer.innerHTML = `
+            <div class="kpi-card">
+              <span class="kpi-label">Net payé moyen / mois</span>
+              <span class="kpi-val" style="color:var(--ok-text);">${fmt(sumNetPaye / n)} €</span>
+              <span class="kpi-sub">Dernier (${dernier.mois}) : <strong>${fmt(dernier.netPaye)} €</strong>${diffDernier !== null ? ` (${diffDernier >= 0 ? "+" : ""}${fmt(diffDernier)} €)` : ""}</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Cumul Net payé</span>
+              <span class="kpi-val">${fmt(sumNetPaye)} €</span>
+              <span class="kpi-sub"><strong>${ratioNetBrut.toFixed(1)} %</strong> du Brut (${fmt(sumBrut)} €)</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Cumul Coût salarial</span>
+              <span class="kpi-val">${fmt(sumCoutSal)} €</span>
+              <span class="kpi-sub">Brut ${fmt(sumBrut)} € + Cotis. pat. <strong>${fmt(sumCotisPat)} €</strong></span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Cumul Heures (Trav. / Payées)</span>
+              <span class="kpi-val">${fmt(sumHTrav)} h / ${fmt(sumHPay)} h</span>
+              <span class="kpi-sub">${diffHMaladie > 0 ? `Dont ${fmt(diffHMaladie)} h maladie/abs. payées` : "Aucune heure d'absence maladie"}</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Cumul Base SS / Plafond SS</span>
+              <span class="kpi-val">${fmt(sumBaseSS)} €</span>
+              <span class="kpi-sub">Plafond SS cumulé : <strong>${fmt(sumPlafondSS)} €</strong></span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Cumul Net imposable</span>
+              <span class="kpi-val">${fmt(sumNetImp)} €</span>
+              <span class="kpi-sub">Net social cumulé : ${fmt(sumNetSocial)} €</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Taux moyen cotis. / PAS</span>
+              <span class="kpi-val">${tauxCotisMoy.toFixed(2)} % · ${tauxPasMoy.toFixed(2)} %</span>
+              <span class="kpi-sub">Cotis. sal. ${fmt(sumCotis)} € · PAS ${fmt(sumPas)} €</span>
+            </div>
+          `;
+        }
+      }
+
+      // 2. Graphiques SVG
+      const labels = filtres.map((d) => d.mois);
+      rendreSvgCourbesMultiples("chartEvolutionSalaires", labels, [
+        { name: "Coût salarial", color: "#f97316", values: filtres.map((d) => d.coutSalarial) },
+        { name: "Salaire Brut", color: "#3b82f6", values: filtres.map((d) => d.brut) },
+        { name: "Net social", color: "#8b5cf6", values: filtres.map((d) => d.netSocial) },
+        { name: "Net payé", color: "#10b981", values: filtres.map((d) => d.netPaye) }
+      ], "€", true);
+
+      rendreSvgBarresEmpilees("chartDecompositionBrut", filtres);
+
+      rendreSvgCourbesMultiples("chartTauxEffectifs", labels, [
+        { name: "Cotisations / Brut", color: "#ef4444", values: filtres.map((d) => d.tauxCotisPct) },
+        { name: "PAS / Net imp.", color: "#f59e0b", values: filtres.map((d) => d.tauxPasPct) },
+        { name: "Retenue globale", color: "#6366f1", values: filtres.map((d) => d.tauxRetenueGlobalePct) }
+      ], "%", true);
+
+      rendreChartCotisationsSections();
+
+      // 3. Tableau récapitulatif annuel (toujours sur l'ensemble des années pour comparaison)
+      const tbodyAnnuel = document.getElementById("tbodyAnnuel");
+      if (tbodyAnnuel) {
+        tbodyAnnuel.innerHTML = "";
+        if (!tri.length) {
+          tbodyAnnuel.innerHTML = `<tr><td colspan="16" style="text-align:center; color:var(--text-muted); padding:12px;">Aucune donnée annuelle disponible.</td></tr>`;
+          return;
+        }
+
+        const parAnnee = new Map();
+        tri.forEach((d) => {
+          if (!parAnnee.has(d.annee)) parAnnee.set(d.annee, []);
+          parAnnee.get(d.annee).push(d);
+        });
+
+        [...parAnnee.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([an, rowsAn]) => {
+          const nbM = rowsAn.length;
+          const totHTrav = round2(rowsAn.reduce((a, x) => a + x.heuresTravaillees, 0));
+          const totHPay = round2(rowsAn.reduce((a, x) => a + x.heuresPayees, 0));
+          const totPlafondSS = round2(rowsAn.reduce((a, x) => a + x.plafondSS, 0));
+          const totBaseSS = round2(rowsAn.reduce((a, x) => a + x.baseSS, 0));
+          const totBrut = round2(rowsAn.reduce((a, x) => a + x.brut, 0));
+          const totCotisPat = round2(rowsAn.reduce((a, x) => a + x.cotisationsPatronales, 0));
+          const totCoutSal = round2(rowsAn.reduce((a, x) => a + x.coutSalarial, 0));
+          const totCotis = round2(rowsAn.reduce((a, x) => a + x.cotisations, 0));
+          const totNetSoc = round2(rowsAn.reduce((a, x) => a + x.netSocial, 0));
+          const totNetImp = round2(rowsAn.reduce((a, x) => a + x.netImposable, 0));
+          const totPas = round2(rowsAn.reduce((a, x) => a + x.pas, 0));
+          const totTr = round2(rowsAn.reduce((a, x) => a + x.montantTicketsMois, 0));
+          const totNetPaye = round2(rowsAn.reduce((a, x) => a + x.netPaye, 0));
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${an}</strong></td>
+            <td>${nbM}</td>
+            <td>${fmt(totHTrav)} h</td>
+            <td><strong>${fmt(totHPay)} h</strong></td>
+            <td>${fmt(totPlafondSS)} €</td>
+            <td><strong>${fmt(totBaseSS)} €</strong></td>
+            <td>${fmt(totBrut)} €</td>
+            <td>${fmt(totCotisPat)} €</td>
+            <td><strong>${fmt(totCoutSal)} €</strong></td>
+            <td>${fmt(totCotis)} €</td>
+            <td>${fmt(totNetSoc)} €</td>
+            <td><strong>${fmt(totNetImp)} €</strong></td>
+            <td>${fmt(totPas)} €</td>
+            <td>${fmt(totTr)} €</td>
+            <td class="ok">${fmt(totNetPaye)} €</td>
+            <td>${fmt(totNetPaye / nbM)} €</td>
+          `;
+          tbodyAnnuel.appendChild(tr);
+        });
+      }
+    }
+
     function rendreTout() {
       remplirChampsReference();
+      rendreAnalytics();
       rendreTableau();
     }
 
