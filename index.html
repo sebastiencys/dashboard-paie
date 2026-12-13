@@ -150,6 +150,10 @@
     .detail-list { list-style: none; padding: 0; margin: 0; font-size: 12px; }
     .detail-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--border-card); }
     .detail-list li:last-child { border-bottom: none; }
+    .detail-list li.sub-header { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); border-bottom: 1px solid var(--border-card); margin-top: 8px; padding-top: 4px; }
+    .detail-list li.sub-header:first-child { margin-top: 0; }
+    .detail-list li.total-step { background: var(--bg-sub); padding: 4px 6px; border-radius: 4px; border-bottom: none; margin: 2px 0; }
+    .detail-list li.grand-total { background: var(--pill-bg); color: var(--pill-text); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--pill-border); margin-top: 6px; }
     .action-cell { display: flex; gap: 6px; justify-content: center; align-items: center; }
     button.del-btn { background: #dc2626; padding: 4px 8px; font-size: 12px; color: #fff; }
     button.del-btn:hover { background: #b91c1c; }
@@ -267,7 +271,8 @@
         <label>Net social (€)<input name="netSocial" type="number" step="0.01" required oninput="recalculerDepuisNetSocial()" /></label>
         <label>Net avant impôt (€)<input name="netAvantImpot" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
         <label>Base IR PàS (€)<input name="netImposable" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
-        <label>Prélèvement à la source (€)<input name="pas" type="number" step="0.01" required oninput="calculerNetPayeDepuisPas()" /></label>
+        <label>Taux prélèvement à la source (%)<input name="tauxPasPct" type="number" step="0.01" title="Taux de prélèvement à la source du mois (%) — recalcule automatiquement Prélèvement à la source (€)" oninput="calculerPasDepuisTaux()" /></label>
+        <label>Prélèvement à la source (€)<input name="pas" type="number" step="0.01" required oninput="calculerTauxEtNetPayeDepuisPas()" /></label>
         <label>Net payé (€)<input name="netPaye" type="number" step="0.01" required /></label>
         <label>Part patronale mut./prév. CSG (€)<input name="partPatronaleMutuellePrevoyance" type="number" step="0.01" title="Part patronale prévoyance + mutuelle du mois ajoutée à 98,25 % du brut pour la base CSG" oninput="recalculerCotisationsMoisDepuisBrut(true)" /></label>
       </div>
@@ -469,6 +474,10 @@
       }
 
       f.elements.nbTicketsRestaurant.value = 0;
+      const mRefInit = getMetriquesRef();
+      if (f.elements.tauxPasPct) {
+        f.elements.tauxPasPct.value = mRefInit ? round2(mRefInit.tauxPas * 100) : 0;
+      }
       reinitialiserHeuresDepuisRef();
       rechargerLignesDepuisRef();
       rechargerCotisDepuisRef();
@@ -487,6 +496,17 @@
       });
       if (f.elements.nbTicketsRestaurant && (row.nbTicketsRestaurant === undefined || row.nbTicketsRestaurant === null)) {
         f.elements.nbTicketsRestaurant.value = 0;
+      }
+      if (f.elements.tauxPasPct) {
+        if (row.tauxPasPct !== undefined && row.tauxPasPct !== null && String(row.tauxPasPct).trim() !== "") {
+          f.elements.tauxPasPct.value = num(row.tauxPasPct);
+        } else {
+          const baseIrRow = num(row.netImposable);
+          const pasRow = num(row.pas);
+          f.elements.tauxPasPct.value = baseIrRow > 0
+            ? round2((pasRow / baseIrRow) * 100)
+            : (m ? round2(m.tauxPas * 100) : 0);
+        }
       }
       rendreEditeurHeuresMois(normaliserHeuresParTaux(row.heuresParTaux, m ? m.tauxHoraires : [], num(row.nbHeures)), m ? m.tauxHoraires : []);
       rendreEditeurLignes("moisLignesContainer", row.lignesBrut, calculerMoisDepuisComposantes);
@@ -1891,21 +1911,44 @@
       fermerPanneau("panelRef");
     }
 
-    function calculerPasEtNetPaye() {
+    function getTauxPasMoisDecimal() {
       const m = getMetriquesRef();
+      const f = document.getElementById("moisForm");
+      const rawTaux = f?.elements?.tauxPasPct?.value;
+      if (rawTaux !== undefined && String(rawTaux).trim() !== "") {
+        return num(rawTaux) / 100;
+      }
+      return m ? m.tauxPas : 0;
+    }
+
+    function calculerPasEtNetPaye() {
       const f = document.getElementById("moisForm");
       const netImp = num(f.elements.netImposable.value);
       const netAvImp = num(f.elements.netAvantImpot.value);
-      const tauxPas = m ? m.tauxPas : 0;
+      const tauxPas = getTauxPasMoisDecimal();
       const pasEst = round2(netImp * tauxPas);
       f.elements.pas.value = pasEst;
       f.elements.netPaye.value = round2(netAvImp - pasEst);
     }
 
-    function calculerNetPayeDepuisPas() {
+    function calculerPasDepuisTaux() {
       const f = document.getElementById("moisForm");
+      const netImp = num(f.elements.netImposable.value);
+      const netAvImp = num(f.elements.netAvantImpot.value);
+      const tauxPct = num(f.elements.tauxPasPct.value);
+      const pasCalc = round2(netImp * (tauxPct / 100));
+      f.elements.pas.value = pasCalc;
+      f.elements.netPaye.value = round2(netAvImp - pasCalc);
+    }
+
+    function calculerTauxEtNetPayeDepuisPas() {
+      const f = document.getElementById("moisForm");
+      const netImp = num(f.elements.netImposable.value);
       const netAvImp = num(f.elements.netAvantImpot.value);
       const pas = num(f.elements.pas.value);
+      if (f.elements.tauxPasPct) {
+        f.elements.tauxPasPct.value = netImp > 0 ? round2((pas / netImp) * 100) : 0;
+      }
       f.elements.netPaye.value = round2(netAvImp - pas);
     }
 
@@ -1995,6 +2038,7 @@
         netSocial: num(fd.get("netSocial")),
         netImposable: num(fd.get("netImposable")),
         netAvantImpot: num(fd.get("netAvantImpot")),
+        tauxPasPct: num(fd.get("tauxPasPct")),
         pas: num(fd.get("pas")),
         netPaye: num(fd.get("netPaye"))
       };
@@ -2019,17 +2063,25 @@
       const m = getMetriquesRef();
       const { brut, cotisations, netSocial, netImposable, netAvantImpot, pas, netPaye, csgNonDed, partPatImp, nbTicketsMois, montantTicketsMois, patCsgMois } = infoCalc;
 
-      const heuresItemsHtml = hList.length > 0
-        ? hList.map((h) => {
+      const hListNonZero = hList.filter((h) => {
+        const taux = m ? (m.tauxMap.get(h.libelle) ?? 0) : 0;
+        const mt = round2(num(h.heures) * taux);
+        return num(h.heures) !== 0 || mt !== 0;
+      });
+
+      const heuresItemsHtml = hListNonZero.length > 0
+        ? hListNonZero.map((h) => {
             const taux = m ? (m.tauxMap.get(h.libelle) ?? 0) : 0;
             const mt = round2(num(h.heures) * taux);
             return `<li><span>${h.libelle || "Heures"} (${fmt(num(h.heures))} h × ${taux} €/h)</span><strong>${fmt(mt)} €</strong></li>`;
           }).join("")
         : `<li><span class="small">Aucun détail horaire</span><span>—</span></li>`;
 
-      const brutItemsHtml = lignesMois.length > 0
-        ? lignesMois.map((l) => `<li><span>${l.libelle || "Ligne brut"}</span><strong>${fmt(l.montant)} €</strong></li>`).join("")
-        : `<li><span class="small">Aucune ligne de brut complémentaire</span><span>0,00 €</span></li>`;
+      const lignesMoisNonZero = lignesMois.filter((l) => num(l.montant) !== 0);
+
+      const brutItemsHtml = lignesMoisNonZero.length > 0
+        ? lignesMoisNonZero.map((l) => `<li><span>${l.libelle || "Ligne brut"}</span><strong>${fmt(l.montant)} €</strong></li>`).join("")
+        : "";
 
       const groupesCotis = grouperParSection(cotisSource);
       let cotisSectionsHtml = "";
@@ -2066,16 +2118,24 @@
           <div class="detail-card">
             <h4>Synthèse fiscale & Nets</h4>
             <ul class="detail-list">
-              <li><span>Total cotisations salariales</span><strong>− ${fmt(cotisations)} €</strong></li>
-              <li><span>Net social</span><strong>${fmt(netSocial)} €</strong></li>
-              <li><span>Part patronale mutuelle/prév. CSG</span><span>${fmt(patCsgMois)} €</span></li>
+              <li class="sub-header"><span>1. Du Brut au Net social</span></li>
+              <li><span>Salaire Brut</span><span>${fmt(brut)} €</span></li>
+              <li><span>Total cotisations salariales</span><span>− ${fmt(cotisations)} €</span></li>
+              <li class="total-step"><span><strong>= Net social</strong></span><strong>${fmt(netSocial)} €</strong></li>
+
+              <li class="sub-header"><span>2. Du Net social au Net payé</span></li>
+              <li><span>Net social</span><span>${fmt(netSocial)} €</span></li>
+              <li><span>Tickets restaurant (${nbTicketsMois} ticket(s))</span><span>− ${fmt(montantTicketsMois)} €</span></li>
+              <li class="total-step"><span><strong>= Net avant impôt</strong></span><strong>${fmt(netAvantImpot)} €</strong></li>
+              <li><span>Prélèvement à la source (PAS — ${(netImposable > 0 ? ((pas / netImposable) * 100) : 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %)</span><span>− ${fmt(pas)} €</span></li>
+              <li class="grand-total"><span><strong>= Net payé</strong></span><strong>${fmt(netPaye)} €</strong></li>
+
+              <li class="sub-header"><span>3. Calcul de la base fiscale (Net imposable)</span></li>
+              <li><span>Net social</span><span>${fmt(netSocial)} €</span></li>
               <li><span>CSG/CRDS non déductible</span><span>+ ${fmt(csgNonDed)} €</span></li>
               <li><span>Part patronale santé imposable</span><span>+ ${fmt(partPatImp)} €</span></li>
-              <li><span><strong>Net imposable</strong></span><strong>${fmt(netImposable)} €</strong></li>
-              <li><span>Tickets restaurant (${nbTicketsMois} ticket(s))</span><span>− ${fmt(montantTicketsMois)} €</span></li>
-              <li><span>Net avant impôt</span><strong>${fmt(netAvantImpot)} €</strong></li>
-              <li><span>Prélèvement à la source (PAS)</span><span>− ${fmt(pas)} €</span></li>
-              <li><span><strong>Net payé</strong></span><strong>${fmt(netPaye)} €</strong></li>
+              <li class="total-step"><span><strong>= Net imposable (Base IR PàS)</strong></span><strong>${fmt(netImposable)} €</strong></li>
+              <li><span class="small">Info : Part patronale mutuelle/prév. CSG</span><span class="small">${fmt(patCsgMois)} €</span></li>
             </ul>
           </div>
           ${cotisSectionsHtml}
