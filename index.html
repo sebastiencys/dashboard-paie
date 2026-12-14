@@ -389,6 +389,110 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+  
+    /* --- INTERACTIVITÉ & ZOOM DES GRAPHIQUES --- */
+    .chart-box { position: relative; transition: border-color 0.15s; }
+    .chart-box:hover { border-color: #93c5fd; }
+    .btn-expand-chart {
+      background: var(--bg-card) !important;
+      color: var(--text-label) !important;
+      border: 1px solid var(--border-input) !important;
+      padding: 3px 8px !important;
+      font-size: 11.5px !important;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .btn-expand-chart:hover {
+      background: var(--pill-bg) !important;
+      color: var(--accent-title) !important;
+      border-color: var(--pill-border) !important;
+    }
+    .chart-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-input);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 4px 10px -2px rgba(0, 0, 0, 0.1);
+      min-width: 170px;
+      max-width: 280px;
+      transition: opacity 0.08s ease;
+    }
+    .chart-tooltip-title {
+      font-weight: 800;
+      font-size: 12.5px;
+      color: var(--accent-title);
+      border-bottom: 1px solid var(--border-card);
+      padding-bottom: 4px;
+      margin-bottom: 5px;
+    }
+    .chart-tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 0;
+    }
+    .chart-tooltip-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-label);
+      font-weight: 500;
+    }
+    .chart-tooltip-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .chart-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .chart-modal-content {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      width: min(1150px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+    }
+    .chart-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-card);
+    }
+    .chart-modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--accent-title);
+    }
+    .chart-hover-zone { cursor: crosshair; }
+    .chart-bar-slot { cursor: pointer; }
+    .chart-bar-slot:hover rect.slot-bg { fill: var(--accent-title); opacity: 0.08; }
+    .chart-sec-row { cursor: pointer; }
+    .chart-sec-row:hover rect.sec-bg { opacity: 0.65; }
+
   </style>
 </head>
 <body>
@@ -438,15 +542,17 @@
       <button type="button" class="ghost" onclick="fermerPanneau('panelRef')">Fermer ✕</button>
     </div>
     <div class="grid">
-      <label>Heures réf.<input id="ref_nbHeures" type="number" step="0.01" /></label>
-      <label>Plafond SS mensuel réf. (€)<input id="ref_plafondSS" type="number" step="0.01" placeholder="3925.00" title="Plafond mensuel de la Sécurité sociale (PMSS) utilisé par défaut pour chaque mois" /></label>
-      <label>Part patronale mut./prév. CSG (€)<input id="ref_partPatronaleMutuellePrevoyance" type="number" step="0.01" title="Calculée automatiquement depuis les lignes cochées Part patronale CSG (modifiable manuellement si besoin)" /></label>
-      <label>Taux ticket restaurant salarié (€/ticket)<input id="ref_ticketsRestaurantSalarial" type="number" step="0.01" title="Part salariale par titre restaurant déduite entre Net social et Net avant impôt" /></label>
-      <label>Taux PAS / net imp. (%)<input id="ref_tauxPasPct" type="number" step="0.01" /></label>
+      <label>Heures référence<input id="ref_nbHeures" type="number" step="0.01" /></label>
+      <label>Plafond SS référence (€)<input id="ref_plafondSS" type="number" step="0.01" placeholder="3925.00" title="Plafond mensuel de la Sécurité sociale (PMSS) utilisé par défaut pour chaque mois" /></label>
+      <label>Ticket restau salarié (€/ticket)<input id="ref_ticketsRestaurantSalarial" type="number" step="0.01" title="Part salariale par titre restaurant déduite entre Net social et Net avant impôt" /></label>
+      <label>Taux PAS / net imposable (%)<input id="ref_tauxPasPct" type="number" step="0.01" /></label>
+      <label>Astreinte semaine (h/jour)<input id="ref_astreinteHeuresSemaine" type="number" step="0.5" placeholder="16" title="Durée par défaut d'une astreinte en semaine (Lun–Ven)" /></label>
+      <label>Majoration jour férié semaine (+h)<input id="ref_astreinteHeuresFerieSemaine" type="number" step="0.5" placeholder="7" title="Heures supplémentaires ajoutées si un jour d'astreinte en semaine est férié" /></label>
+      <label>Astreinte week-end (h/jour)<input id="ref_astreinteHeuresWeekend" type="number" step="0.5" placeholder="24" title="Durée d'un jour d'astreinte le week-end (Samedi / Dimanche)" /></label>
     </div>
 
     <div class="sous-box">
-      <h3>Taux horaires de référence (libellé + taux €/h + favori)</h3>
+      <h3>Taux horaires de référence (libellé + taux €/h)</h3>
       <div id="refTauxContainer"></div>
       <div class="bar" style="margin-top:8px;">
         <button type="button" class="ghost" onclick="ajouterTauxRef()">+ Ajouter un taux horaire</button>
@@ -454,7 +560,7 @@
     </div>
 
     <div class="sous-box">
-      <h3>Lignes de brut de référence (libellé + montant €)</h3>
+      <h3>Eléments de revenu brut de référence (libellé + montant €)</h3>
       <div id="refLignesContainer"></div>
       <div class="bar" style="margin-top:8px;">
         <button type="button" class="ghost" onclick="ajouterLigneRef()">+ Ajouter une ligne de brut</button>
@@ -463,21 +569,20 @@
     </div>
 
     <div class="sous-box">
-      <h3>Grille des cotisations salariales de référence (par section)</h3>
+      <h3>Grille des cotisations salariales de référence</h3>
       <p class="small" style="margin-bottom:8px;">
-        • <code>Base = min(Assiette, Plafond) − Plancher</code> (minimum 0), avec <code>Assiette = 98,25 % × Brut + Part patronale mutuelle/prév. CSG</code> si <strong>CSG</strong> est cochée.<br />
+        • <code>Base = min(Assiette, Plafond) − Plancher</code> (minimum 0), avec <code>Assiette = 98,25 % × Brut + Part patronale mutuelle/prévoyance CSG</code> si <strong>CSG</strong> est cochée.<br />
         • <strong>Part patronale CSG</strong> : inclut la part patronale dans la base CSG · <strong>Part patronale Imposable</strong> : inclut la part patronale dans le <em>Net imposable</em> · <strong>CSG non déductible</strong> : ligne CSG/CRDS non déductible.<br />
-        • Vous pouvez également <strong>agréger</strong> plusieurs lignes (ex. Tr 1 + Tr 2) sous un libellé commun : elles seront conservées séparément pour les calculs mais affichées sur une seule ligne de montant, dissociable à tout moment.
+        • Vous pouvez <strong>agréger</strong> plusieurs lignes (ex. Tr 1 + Tr 2) sous un libellé commun : elles seront conservées séparément pour les calculs mais affichées sur une seule ligne de montant, dissociable à tout moment.
       </p>
       <div id="refCotisContainer"></div>
       <div class="agg-toolbar">
-        <span class="small">Agrégation réf. :</span>
+        <span class="small">Agrégation :</span>
         <input type="text" id="refAggLibelle" placeholder="Libellé commun (ex. Complémentaire incapacité invalidité décès)" style="flex:1 1 260px;" />
         <button type="button" class="secondary" onclick="agregerSelectionRef()">Agréger les lignes cochées</button>
       </div>
       <div class="bar" style="margin-top:8px;">
         <button type="button" class="ghost" onclick="ajouterLigneCotisRef()">+ Ajouter une ligne de cotisation</button>
-        <span id="refCotisResume" class="small"></span>
       </div>
     </div>
 
@@ -507,7 +612,7 @@
         <label>Coût salarial total (€)<input name="coutSalarial" type="number" step="0.01" readonly title="Salaire Brut + Total Cotisations patronales" /></label>
         <label>Net social (€)<input name="netSocial" type="number" step="0.01" required oninput="recalculerDepuisNetSocial()" /></label>
         <label>Net avant impôt (€)<input name="netAvantImpot" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
-        <label>Base IR PàS (€)<input name="netImposable" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
+        <label>Base IR PAS (€)<input name="netImposable" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
         <label>Taux prélèvement à la source (%)<input name="tauxPasPct" type="number" step="0.01" title="Taux de prélèvement à la source du mois (%) — recalcule automatiquement Prélèvement à la source (€)" oninput="calculerPasDepuisTaux()" /></label>
         <label>Prélèvement à la source (€)<input name="pas" type="number" step="0.01" required oninput="calculerTauxEtNetPayeDepuisPas()" /></label>
         <label>Net payé (€)<input name="netPaye" type="number" step="0.01" required /></label>
@@ -541,7 +646,7 @@
         <p class="small" style="margin-bottom:8px;">Modifier la base (€), le taux (%) ou directement le montant (€) d'une ligne met automatiquement à jour le total des cotisations, le Net social, le Net imposable et le Net payé. Cochez 2 lignes (ou plus) pour les <strong>agréger</strong> sous un libellé commun.</p>
         <div id="moisCotisContainer"></div>
         <div class="agg-toolbar">
-          <span class="small">Agrégation mois :</span>
+          <span class="small">Agrégation :</span>
           <input type="text" id="moisAggLibelle" placeholder="Libellé commun (ex. Complémentaire incapacité invalidité décès)" style="flex:1 1 260px;" />
           <button type="button" class="secondary" onclick="agregerSelectionMois()">Agréger les lignes cochées</button>
         </div>
@@ -568,8 +673,8 @@
           <h2 style="margin:0;">Calendrier des astreintes & contrôle des heures de paie</h2>
           <span id="astreintesGlobalStatusPill" class="ref-pill active">—</span>
         </div>
-        <p class="small" style="margin:4px 0 0;">
-          Cliquez sur les jours d'astreinte (ex. <strong>Ven → Dim</strong> = 64 h, <strong>Lun → Jeu</strong> = 16 h/jour, <strong>Jour férié en semaine</strong> = 16 + 7 = 23 h), rattachez la période au mois de paie et vérifiez la correspondance avec les heures payées.
+        <p class="small" id="astreintesReglesDesc" style="margin:4px 0 0;">
+          Cliquez sur les jours d'astreinte (Semaine : <strong>16 h/j</strong>, Férié semaine : <strong>+7 h</strong>, Week-end : <strong>24 h/j</strong>), rattachez la période au mois de paie et vérifiez la correspondance avec les heures payées.
         </p>
       </div>
       <div class="bar">
@@ -683,6 +788,7 @@
         <div class="chart-box">
           <h3>
             <span>1. Évolution mensuelle : Brut, Net social & Net payé</span>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('evolution')" title="Agrandir ce graphique">🔍 Agrandir</button>
           </h3>
           <div class="chart-legend">
             <span><i class="legend-dot" style="background:#f97316;"></i>Coût salarial</span>
@@ -696,6 +802,7 @@
         <div class="chart-box">
           <h3>
             <span>2. Décomposition mensuelle du Salaire Brut</span>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('decomposition')" title="Agrandir ce graphique">🔍 Agrandir</button>
           </h3>
           <div class="chart-legend">
             <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
@@ -709,6 +816,7 @@
         <div class="chart-box">
           <h3>
             <span>3. Taux effectifs : Cotisations salariales & PAS (%)</span>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('taux')" title="Agrandir ce graphique">🔍 Agrandir</button>
           </h3>
           <div class="chart-legend">
             <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations / Brut (%)</span>
@@ -721,9 +829,12 @@
         <div class="chart-box">
           <h3>
             <span>4. Répartition des cotisations salariales par section</span>
-            <select id="filtreMoisCotisChart" onchange="rendreChartCotisationsSections()" style="font-size:12px; padding:3px 7px;">
-              <option value="ALL">Cumul période sélectionnée</option>
-            </select>
+            <div style="display:inline-flex; align-items:center; gap:6px; margin-left:auto;">
+              <select id="filtreMoisCotisChart" onchange="rendreChartCotisationsSections(); rendreContenuModalGraphique();" style="font-size:12px; padding:3px 7px;">
+                <option value="ALL">Cumul période sélectionnée</option>
+              </select>
+              <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('sections')" title="Agrandir ce graphique">🔍 Agrandir</button>
+            </div>
           </h3>
           <div class="svg-wrap" id="chartCotisationsSections"></div>
         </div>
@@ -792,11 +903,40 @@
     </div>
   </div>
 
+  
+  <!-- TOOLTIP FLOTTANT INTERACTIF POUR LES GRAPHIQUES -->
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+
+  <!-- MODALE D'AGRANDISSEMENT DES GRAPHIQUES KPI -->
+  <div id="chartModalOverlay" class="chart-modal-overlay hidden" onclick="if(event.target===this) fermerModalGraphique()">
+    <div class="chart-modal-content">
+      <div class="chart-modal-header">
+        <h3 id="chartModalTitle">Graphique détaillé</h3>
+        <button type="button" class="ghost" onclick="fermerModalGraphique()">Fermer (Échap) ✕</button>
+      </div>
+      <div id="chartModalLegend" class="chart-legend"></div>
+      <div class="svg-wrap" id="chartModalBody"></div>
+    </div>
+  </div>
+
   <script>
     const CHAMPS_REF = [
       "nbHeures", "plafondSS", "partPatronaleMutuellePrevoyance",
-      "ticketsRestaurantSalarial", "tauxPasPct"
+      "ticketsRestaurantSalarial", "tauxPasPct",
+      "astreinteHeuresSemaine", "astreinteHeuresFerieSemaine", "astreinteHeuresWeekend"
     ];
+
+    function getReglesAstreinteRef() {
+      const r = docJson.reference || {};
+      const hSem = (r.astreinteHeuresSemaine !== undefined && r.astreinteHeuresSemaine !== null && String(r.astreinteHeuresSemaine).trim() !== "")
+        ? num(r.astreinteHeuresSemaine) : 16;
+      const hFerie = (r.astreinteHeuresFerieSemaine !== undefined && r.astreinteHeuresFerieSemaine !== null && String(r.astreinteHeuresFerieSemaine).trim() !== "")
+        ? num(r.astreinteHeuresFerieSemaine) : 7;
+      const hWe = (r.astreinteHeuresWeekend !== undefined && r.astreinteHeuresWeekend !== null && String(r.astreinteHeuresWeekend).trim() !== "")
+        ? num(r.astreinteHeuresWeekend) : 24;
+      const hWeComplet = round2(hSem + 2 * hWe);
+      return { hSem, hFerie, hWe, hWeComplet };
+    }
 
     const num = (v) => {
       const n = Number.parseFloat(v);
@@ -1375,7 +1515,7 @@
 
     function majTotalRefLignes() {
       const total = sommeLignes(lireLignesDepuisConteneur("refLignesContainer"));
-      document.getElementById("refLignesTotal").textContent = `Total lignes de brut réf. : ${fmt(total)} €`;
+      document.getElementById("refLignesTotal").textContent = `Total des lignes : ${fmt(total)} €`;
     }
 
     function ajouterLigneRef() {
@@ -1639,7 +1779,7 @@
             majResumeCotisRef(true);
           };
           lblPatCsg.appendChild(chkPatCsg);
-          lblPatCsg.appendChild(document.createTextNode("Part patronale CSG"));
+          lblPatCsg.appendChild(document.createTextNode("Part pat. CSG"));
 
           const lblPatImp = document.createElement("label");
           lblPatImp.className = "chk-lbl";
@@ -1652,7 +1792,7 @@
             majResumeCotisRef(true);
           };
           lblPatImp.appendChild(chkPatImp);
-          lblPatImp.appendChild(document.createTextNode("Part patronale Imp."));
+          lblPatImp.appendChild(document.createTextNode("Part pat. Imp."));
 
           const lblCsgNonDed = document.createElement("label");
           lblCsgNonDed.className = "chk-lbl";
@@ -1665,7 +1805,7 @@
             majResumeCotisRef(true);
           };
           lblCsgNonDed.appendChild(chkCsgNonDed);
-          lblCsgNonDed.appendChild(document.createTextNode("CSG non déductible"));
+          lblCsgNonDed.appendChild(document.createTextNode("CSG non déduc."));
 
           const inpTaux = document.createElement("input");
           inpTaux.type = "number";
@@ -1704,7 +1844,7 @@
           inpFixePat.type = "number";
           inpFixePat.step = "0.01";
           inpFixePat.placeholder = "Fixe pat. €";
-          inpFixePat.title = "Montant forfaitaire patronal (€) si taux pat. = 0";
+          inpFixePat.title = "Montant forfaitaire patronal (€) si taux patronal = 0";
           inpFixePat.value = item.montantFixePatronalCsg;
           inpFixePat.oninput = () => {
             refCotisState[idx].montantFixePatronalCsg = num(inpFixePat.value);
@@ -1807,7 +1947,7 @@
       const calc = calculerGrilleCotisations(lignesCourantes, brutRef, patCsgCalc);
       const tot = sommeCotisations(calc);
       const pctEff = (tot / brutRef) * 100;
-      el.textContent = `Part patronale CSG calculée référence. : ${fmt(patCsgCalc)} € (JSON : ${fmt(num(refPatInput?.value))}) · Cotisation salariale référence : ${fmt(tot)} € (${pctEff.toFixed(2)} %)`;
+      el.textContent = `Part patronale CSG calculée de référence : ${fmt(patCsgCalc)} € (JSON : ${fmt(num(refPatInput?.value))}) · Cotisation salariale de référence : ${fmt(tot)} € (${pctEff.toFixed(2)} %)`;
     }
 
     /* --- ÉDITEUR COTISATIONS DU MOIS (SECTIONS COLLAPSIBLES + AGRÉGATION / DISSOCIATION) --- */
@@ -2284,8 +2424,19 @@
       calculerMoisDepuisComposantes();
     }
 
+    function estLibelleSalaireDeBase(libelle) {
+      const s = String(libelle || "").toLowerCase().trim();
+      return s === "salaire de base" || s.includes("salaire de base");
+    }
+
+    function estLibelleAbsenceEntreeSortie(libelle) {
+      const s = String(libelle || "").toLowerCase();
+      return s.includes("entrée") || s.includes("entree") || s.includes("sortie");
+    }
+
     function estLibelleAbsenceMaladie(libelle) {
       const s = String(libelle || "").toLowerCase();
+      if (estLibelleAbsenceEntreeSortie(s)) return false;
       return s.includes("maladie") || s.includes("arrêt") || s.includes("arret") || s.includes("absence");
     }
 
@@ -2295,20 +2446,27 @@
         const fb = round2(num(fallbackHeures));
         return { heuresTravaillees: fb, heuresPayees: fb, heuresMaladie: 0 };
       }
-      let heuresTrav = 0;
-      let heuresMaladie = 0;
+      let heuresBase = 0;
+      let heuresAbsenceMaladie = 0;
+      let heuresAbsenceEntreeSortie = 0;
+      let hasBase = false;
       liste.forEach((item) => {
         const h = num(item.heures);
-        if (estLibelleAbsenceMaladie(item.libelle)) {
-          heuresMaladie += h;
-        } else {
-          heuresTrav += h;
+        if (estLibelleSalaireDeBase(item.libelle)) {
+          heuresBase += h;
+          hasBase = true;
+        } else if (estLibelleAbsenceEntreeSortie(item.libelle)) {
+          heuresAbsenceEntreeSortie += h;
+        } else if (estLibelleAbsenceMaladie(item.libelle)) {
+          heuresAbsenceMaladie += h;
         }
       });
-      heuresTrav = round2(heuresTrav);
-      heuresMaladie = round2(heuresMaladie);
-      const heuresPayees = round2(heuresTrav + heuresMaladie);
-      return { heuresTravaillees: heuresTrav, heuresPayees, heuresMaladie };
+      if (!hasBase) {
+        heuresBase = num(fallbackHeures);
+      }
+      const heuresPayees = round2(heuresBase + heuresAbsenceEntreeSortie);
+      const heuresTravaillees = round2(heuresPayees + heuresAbsenceMaladie);
+      return { heuresTravaillees, heuresPayees, heuresMaladie: round2(heuresAbsenceMaladie) };
     }
 
     function deduirePlafondSSDepuisLignes(lignesCotis, brut = null) {
@@ -2419,14 +2577,25 @@
 
     function remplirChampsReference() {
       const r = docJson.reference || {};
+      const reglesAst = getReglesAstreinteRef();
       for (const k of CHAMPS_REF) {
         const el = document.getElementById("ref_" + k);
         if (!el) continue;
         if (k === "plafondSS") {
           el.value = getPlafondSSRef(r);
+        } else if (k === "astreinteHeuresSemaine") {
+          el.value = reglesAst.hSem;
+        } else if (k === "astreinteHeuresFerieSemaine") {
+          el.value = reglesAst.hFerie;
+        } else if (k === "astreinteHeuresWeekend") {
+          el.value = reglesAst.hWe;
         } else {
           el.value = r[k] ?? 0;
         }
+      }
+      const descAstEl = document.getElementById("astreintesReglesDesc");
+      if (descAstEl) {
+        descAstEl.innerHTML = `Cliquez sur les jours d'astreinte (Semaine : <strong>${reglesAst.hSem} h/j</strong>, Férié en semaine : <strong>+${reglesAst.hFerie} h</strong> soit <strong>${round2(reglesAst.hSem + reglesAst.hFerie)} h</strong>, Week-end : <strong>${reglesAst.hWe} h/j</strong> soit <strong>${reglesAst.hWeComplet} h</strong> pour Ven→Dim), rattachez la période au mois de paie et vérifiez la correspondance avec les heures payées.`;
       }
       rendreEditeurTauxRef(r.tauxHoraires);
       rendreEditeurLignes("refLignesContainer", r.lignesBrut, majTotalRefLignes);
@@ -2453,9 +2622,6 @@
         if (btnRef) btnRef.textContent = "Définir les références";
       }
 
-      document.getElementById("refResume").textContent = m
-        ? `Réf. active : ${m.nbHeures} h · Ticket restaurant salarié ${fmt(m.ticketsRestaurantSalarial)} € · Part patronale CSG ${fmt(m.partPatronaleMutuellePrevoyance)} € · Cotisation salariale référence ${fmt(m.cotisRefSim)} € (${pct(m.tauxCotisationsEffRef)})`
-        : "Référence non définie.";
       majBadgeTicketsRestoMois();
     }
 
@@ -2735,7 +2901,7 @@
               <li><span>Net social</span><span>${fmt(netSocial)} €</span></li>
               <li><span>CSG/CRDS non déductible</span><span>+ ${fmt(csgNonDed)} €</span></li>
               <li><span>Part patronale santé imposable</span><span>+ ${fmt(partPatImp)} €</span></li>
-              <li class="total-step"><span><strong>= Net imposable (Base IR PàS)</strong></span><strong>${fmt(netImposable)} €</strong></li>
+              <li class="total-step"><span><strong>= Net imposable (Base IR PAS)</strong></span><strong>${fmt(netImposable)} €</strong></li>
               <li><span class="small">Info : Part patronale mutuelle/prév. CSG</span><span class="small">${fmt(patCsgMois)} €</span></li>
             </ul>
           </div>
@@ -2842,12 +3008,18 @@
           statutClasse = ecarts.length ? "diff" : "ok";
         }
 
+        const ecartHeures = Math.abs(heuresTravaillees - heuresPayees) >= 0.01;
+        const heuresCellClasse = ecartHeures ? "diff" : "ok";
+        const heuresCellTitle = ecartHeures
+          ? `Écart entre heures travaillées (${fmt(heuresTravaillees)} h) et heures payées (${fmt(heuresPayees)} h)`
+          : "Heures travaillées et heures payées identiques";
+
         const tr = document.createElement("tr");
         tr.className = `mois-row${isExpanded ? " expanded" : ""}`;
         tr.title = "Cliquer pour afficher ou masquer le détail complet de ce mois";
         tr.innerHTML = `
           <td><span class="chevron">▶</span> <strong>${moisKey}</strong></td>
-          <td>${fmt(heuresTravaillees)} / <strong>${fmt(heuresPayees)}</strong> h</td>
+          <td class="${heuresCellClasse}" title="${heuresCellTitle}">${fmt(heuresTravaillees)} / <strong>${fmt(heuresPayees)}</strong> h</td>
           <td>${fmt(plafondSS)} / <strong>${fmt(baseSS)}</strong></td>
           <td>${ticketsTxt}</td>
           <td style="text-align:left">${detailHeuresTxt}</td>
@@ -2965,6 +3137,11 @@
       const { heuresTravaillees: hTravDed, heuresPayees: hPayDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
       const heuresTravaillees = (row.heuresTravaillees !== undefined && row.heuresTravaillees !== null) ? num(row.heuresTravaillees) : hTravDed;
       const heuresPayees = (row.heuresPayees !== undefined && row.heuresPayees !== null) ? num(row.heuresPayees) : hPayDed;
+      const heuresAstreinte = round2(
+        hList
+          .filter((x) => String(x?.libelle || "").toLowerCase().includes("astreinte"))
+          .reduce((acc, x) => acc + num(x.heures), 0)
+      );
       const totalHeures = round2(hList.reduce((acc, x) => acc + num(x.heures), 0));
 
       const cotisSource = Array.isArray(row.lignesCotisations) && row.lignesCotisations.length > 0
@@ -2995,6 +3172,7 @@
         annee,
         heuresTravaillees,
         heuresPayees,
+        heuresAstreinte,
         totalHeures,
         plafondSS,
         baseSS,
@@ -3015,7 +3193,122 @@
       };
     }
 
-    function rendreSvgCourbesMultiples(containerId, labels, series, unit = "€", minZero = true) {
+    /* --- INTERACTIVITÉ DES GRAPHIQUES (TOOLTIP, SURBRILLANCE & ZOOM MODALE) --- */
+    let activeChartModalType = null;
+
+    function afficherTooltipGraphique(evt, title, rows) {
+      const tip = document.getElementById("chartTooltip");
+      if (!tip) return;
+      const rowsHtml = rows.map((r) => `
+        <div class="chart-tooltip-row">
+          <span class="chart-tooltip-lbl">
+            ${r.color ? `<span class="legend-dot" style="background:${r.color}; margin:0;"></span>` : ""}
+            <span>${r.label}</span>
+          </span>
+          <span class="chart-tooltip-val">${r.value}</span>
+        </div>
+      `).join("");
+      tip.innerHTML = `<div class="chart-tooltip-title">${title}</div>${rowsHtml}`;
+      tip.classList.remove("hidden");
+      deplacerTooltipGraphique(evt);
+    }
+
+    function deplacerTooltipGraphique(evt) {
+      const tip = document.getElementById("chartTooltip");
+      if (!tip || tip.classList.contains("hidden")) return;
+      const pad = 14;
+      const rect = tip.getBoundingClientRect();
+      let left = evt.clientX + pad;
+      let top = evt.clientY + pad;
+      if (left + rect.width > window.innerWidth - 10) {
+        left = Math.max(10, evt.clientX - rect.width - pad);
+      }
+      if (top + rect.height > window.innerHeight - 10) {
+        top = Math.max(10, evt.clientY - rect.height - pad);
+      }
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    }
+
+    function masquerTooltipGraphique() {
+      const tip = document.getElementById("chartTooltip");
+      if (tip) tip.classList.add("hidden");
+    }
+
+    function ouvrirModalGraphique(type) {
+      activeChartModalType = type;
+      const overlay = document.getElementById("chartModalOverlay");
+      if (!overlay) return;
+      overlay.classList.remove("hidden");
+      rendreContenuModalGraphique();
+    }
+
+    function fermerModalGraphique() {
+      activeChartModalType = null;
+      const overlay = document.getElementById("chartModalOverlay");
+      if (overlay) overlay.classList.add("hidden");
+      masquerTooltipGraphique();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activeChartModalType) {
+        fermerModalGraphique();
+      }
+    });
+
+    function rendreContenuModalGraphique() {
+      if (!activeChartModalType) return;
+      const titleEl = document.getElementById("chartModalTitle");
+      const legendEl = document.getElementById("chartModalLegend");
+      const bodyId = "chartModalBody";
+      const filtres = cacheDonneesAnalytics || [];
+      const labels = filtres.map((d) => d.mois);
+
+      if (activeChartModalType === "evolution") {
+        titleEl.textContent = "1. Évolution mensuelle : Coût salarial, Brut, Net social & Net payé";
+        legendEl.innerHTML = `
+          <span><i class="legend-dot" style="background:#f97316;"></i>Coût salarial</span>
+          <span><i class="legend-dot" style="background:#3b82f6;"></i>Salaire Brut</span>
+          <span><i class="legend-dot" style="background:#8b5cf6;"></i>Net social</span>
+          <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
+        `;
+        rendreSvgCourbesMultiples(bodyId, labels, [
+          { name: "Coût salarial", color: "#f97316", values: filtres.map((d) => d.coutSalarial) },
+          { name: "Salaire Brut", color: "#3b82f6", values: filtres.map((d) => d.brut) },
+          { name: "Net social", color: "#8b5cf6", values: filtres.map((d) => d.netSocial) },
+          { name: "Net payé", color: "#10b981", values: filtres.map((d) => d.netPaye) }
+        ], "€", true, true);
+      } else if (activeChartModalType === "decomposition") {
+        titleEl.textContent = "2. Décomposition mensuelle du Salaire Brut";
+        legendEl.innerHTML = `
+          <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
+          <span><i class="legend-dot" style="background:#f59e0b;"></i>PAS (Impôt)</span>
+          <span><i class="legend-dot" style="background:#06b6d4;"></i>Tickets rest.</span>
+          <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations sal.</span>
+        `;
+        rendreSvgBarresEmpilees(bodyId, filtres, true);
+      } else if (activeChartModalType === "taux") {
+        titleEl.textContent = "3. Taux effectifs : Cotisations salariales & PAS (%)";
+        legendEl.innerHTML = `
+          <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations / Brut (%)</span>
+          <span><i class="legend-dot" style="background:#f59e0b;"></i>PAS / Net imposable (%)</span>
+          <span><i class="legend-dot" style="background:#6366f1;"></i>Taux global de retenue (%)</span>
+        `;
+        rendreSvgCourbesMultiples(bodyId, labels, [
+          { name: "Cotisations / Brut", color: "#ef4444", values: filtres.map((d) => d.tauxCotisPct) },
+          { name: "PAS / Net imp.", color: "#f59e0b", values: filtres.map((d) => d.tauxPasPct) },
+          { name: "Retenue globale", color: "#6366f1", values: filtres.map((d) => d.tauxRetenueGlobalePct) }
+        ], "%", true, true);
+      } else if (activeChartModalType === "sections") {
+        const selMois = document.getElementById("filtreMoisCotisChart");
+        const cibleTxt = selMois && selMois.value !== "ALL" ? `Mois ${selMois.value}` : `Cumul période (${filtres.length} mois)`;
+        titleEl.textContent = `4. Répartition des cotisations salariales par section — ${cibleTxt}`;
+        legendEl.innerHTML = "";
+        rendreChartCotisationsSections(bodyId, true);
+      }
+    }
+
+    function rendreSvgCourbesMultiples(containerId, labels, series, unit = "€", minZero = true, isLarge = false) {
       const el = document.getElementById(containerId);
       if (!el) return;
       if (!labels.length) {
@@ -3023,10 +3316,16 @@
         return;
       }
 
-      const W = 580, H = 230;
-      const padL = 56, padR = 16, padT = 16, padB = 34;
+      const W = isLarge ? 1040 : 580;
+      const H = isLarge ? 430 : 230;
+      const padL = isLarge ? 68 : 56;
+      const padR = isLarge ? 24 : 16;
+      const padT = isLarge ? 24 : 16;
+      const padB = isLarge ? 42 : 34;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+      const fontSize = isLarge ? 12 : 10;
+      const rBase = isLarge ? 5 : 3.6;
 
       const allVals = series.flatMap((s) => s.values);
       let minV = minZero ? 0 : Math.min(...allVals);
@@ -3038,7 +3337,7 @@
       const yPos = (v) => padT + plotH - ((v - minV) / span) * plotH;
 
       let gridHtml = "";
-      const ticks = 4;
+      const ticks = isLarge ? 6 : 4;
       for (let t = 0; t <= ticks; t++) {
         const val = minV + (span * t) / ticks;
         const y = yPos(val);
@@ -3046,33 +3345,78 @@
           ? Math.round(val).toLocaleString("fr-FR") + " €"
           : val.toFixed(1).replace(".", ",") + " %";
         gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-card)" stroke-dasharray="3,3" />`;
-        gridHtml += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${lbl}</text>`;
+        gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="${fontSize}" fill="var(--text-muted)">${lbl}</text>`;
       }
 
       let xLabelsHtml = "";
-      const stepX = Math.max(1, Math.ceil(labels.length / 8));
+      const stepX = Math.max(1, Math.ceil(labels.length / (isLarge ? 14 : 8)));
       labels.forEach((lbl, i) => {
         if (i % stepX === 0 || i === labels.length - 1) {
-          xLabelsHtml += `<text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${lbl}</text>`;
+          xLabelsHtml += `<text x="${xPos(i)}" y="${H - 12}" text-anchor="middle" font-size="${fontSize}" fill="var(--text-muted)">${lbl}</text>`;
         }
       });
 
       let linesHtml = "";
-      series.forEach((s) => {
+      series.forEach((s, sIdx) => {
         const pts = s.values.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
         if (s.values.length > 1) {
-          linesHtml += `<polyline fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />`;
+          linesHtml += `<polyline fill="none" stroke="${s.color}" stroke-width="${isLarge ? 3 : 2.4}" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />`;
         }
         s.values.forEach((v, i) => {
-          const valFmt = unit === "€" ? `${fmt(v)} €` : `${v.toFixed(2).replace(".", ",")} %`;
-          linesHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.6" fill="${s.color}" stroke="var(--bg-card)" stroke-width="1.2"><title>${labels[i]} — ${s.name} : ${valFmt}</title></circle>`;
+          linesHtml += `<circle class="pt-s-${sIdx}-i-${i}" cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="${rBase}" fill="${s.color}" stroke="var(--bg-card)" stroke-width="1.5" style="transition: r 0.1s;"></circle>`;
         });
       });
 
-      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${gridHtml}${xLabelsHtml}${linesHtml}</svg>`;
+      // Guides verticaux et zones de survol interactives par colonne (mois)
+      let hoverHtml = "";
+      const slotW = labels.length === 1 ? plotW : plotW / (labels.length - 1);
+      labels.forEach((lbl, i) => {
+        const cx = xPos(i);
+        const xStart = labels.length === 1 ? padL : Math.max(padL, cx - slotW / 2);
+        const xEnd = labels.length === 1 ? padL + plotW : Math.min(padL + plotW, cx + slotW / 2);
+        const wZone = Math.max(4, xEnd - xStart);
+
+        hoverHtml += `<line class="guide-i-${i}" x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${padT + plotH}" stroke="var(--accent-title)" stroke-width="1.5" stroke-dasharray="4,3" opacity="0" pointer-events="none" />`;
+        hoverHtml += `<rect class="chart-hover-zone" data-idx="${i}" x="${xStart.toFixed(1)}" y="${padT}" width="${wZone.toFixed(1)}" height="${plotH}" fill="transparent" />`;
+      });
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${gridHtml}${xLabelsHtml}${linesHtml}${hoverHtml}</svg>`;
+
+      const svg = el.querySelector("svg");
+      if (!svg) return;
+
+      svg.querySelectorAll(".chart-hover-zone").forEach((zone) => {
+        const i = Number.parseInt(zone.dataset.idx, 10);
+        zone.addEventListener("mouseenter", (evt) => {
+          const guide = svg.querySelector(`.guide-i-${i}`);
+          if (guide) guide.setAttribute("opacity", "0.85");
+          series.forEach((_, sIdx) => {
+            const c = svg.querySelector(`.pt-s-${sIdx}-i-${i}`);
+            if (c) c.setAttribute("r", String(rBase + 2.6));
+          });
+          const rows = series.map((s) => {
+            const v = s.values[i];
+            const valFmt = unit === "€" ? `${fmt(v)} €` : `${v.toFixed(2).replace(".", ",")} %`;
+            return { color: s.color, label: s.name, value: valFmt };
+          });
+          afficherTooltipGraphique(evt, labels[i], rows);
+        });
+        zone.addEventListener("mousemove", (evt) => {
+          deplacerTooltipGraphique(evt);
+        });
+        zone.addEventListener("mouseleave", () => {
+          const guide = svg.querySelector(`.guide-i-${i}`);
+          if (guide) guide.setAttribute("opacity", "0");
+          series.forEach((_, sIdx) => {
+            const c = svg.querySelector(`.pt-s-${sIdx}-i-${i}`);
+            if (c) c.setAttribute("r", String(rBase));
+          });
+          masquerTooltipGraphique();
+        });
+      });
     }
 
-    function rendreSvgBarresEmpilees(containerId, items) {
+    function rendreSvgBarresEmpilees(containerId, items, isLarge = false) {
       const el = document.getElementById(containerId);
       if (!el) return;
       if (!items.length) {
@@ -3080,36 +3424,46 @@
         return;
       }
 
-      const W = 580, H = 230;
-      const padL = 56, padR = 16, padT = 16, padB = 34;
+      const W = isLarge ? 1040 : 580;
+      const H = isLarge ? 430 : 230;
+      const padL = isLarge ? 68 : 56;
+      const padR = isLarge ? 24 : 16;
+      const padT = isLarge ? 24 : 16;
+      const padB = isLarge ? 42 : 34;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+      const fontSize = isLarge ? 12 : 10;
 
       const maxBrut = Math.max(...items.map((d) => Math.max(d.brut, d.netPaye + d.pas + d.montantTicketsMois + d.cotisations)), 1);
       const yPos = (v) => padT + plotH - (v / maxBrut) * plotH;
 
       let gridHtml = "";
-      for (let t = 0; t <= 4; t++) {
-        const val = (maxBrut * t) / 4;
+      const ticks = isLarge ? 6 : 4;
+      for (let t = 0; t <= ticks; t++) {
+        const val = (maxBrut * t) / ticks;
         const y = yPos(val);
         gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-card)" stroke-dasharray="3,3" />`;
-        gridHtml += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${Math.round(val).toLocaleString("fr-FR")} €</text>`;
+        gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="${fontSize}" fill="var(--text-muted)">${Math.round(val).toLocaleString("fr-FR")} €</text>`;
       }
 
       const slotW = plotW / items.length;
-      const barW = Math.min(34, Math.max(8, slotW * 0.62));
-      const stepX = Math.max(1, Math.ceil(items.length / 8));
+      const barW = Math.min(isLarge ? 56 : 34, Math.max(10, slotW * 0.62));
+      const stepX = Math.max(1, Math.ceil(items.length / (isLarge ? 14 : 8)));
       let barsHtml = "";
 
       items.forEach((d, i) => {
         const cx = padL + slotW * (i + 0.5);
         const x = cx - barW / 2;
+        const slotX = padL + slotW * i;
         const segments = [
           { label: "Net payé", val: Math.max(0, d.netPaye), color: "#10b981" },
-          { label: "PAS", val: Math.max(0, d.pas), color: "#f59e0b" },
+          { label: "PAS (Impôt)", val: Math.max(0, d.pas), color: "#f59e0b" },
           { label: "Tickets rest.", val: Math.max(0, d.montantTicketsMois), color: "#06b6d4" },
-          { label: "Cotisations", val: Math.max(0, d.cotisations), color: "#ef4444" }
+          { label: "Cotisations sal.", val: Math.max(0, d.cotisations), color: "#ef4444" }
         ];
+
+        barsHtml += `<g class="chart-bar-slot" data-idx="${i}">`;
+        barsHtml += `<rect class="slot-bg" x="${slotX.toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" />`;
 
         let cumul = 0;
         segments.forEach((seg) => {
@@ -3117,22 +3471,45 @@
           const yTop = yPos(cumul + seg.val);
           const yBot = yPos(cumul);
           const h = Math.max(1, yBot - yTop);
-          barsHtml += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${seg.color}"><title>${d.mois} — ${seg.label} : ${fmt(seg.val)} € (Brut : ${fmt(d.brut)} €)</title></rect>`;
+          barsHtml += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${seg.color}" />`;
           cumul += seg.val;
         });
 
+        barsHtml += `</g>`;
+
         if (i % stepX === 0 || i === items.length - 1) {
-          barsHtml += `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${d.mois}</text>`;
+          barsHtml += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="${fontSize}" fill="var(--text-muted)">${d.mois}</text>`;
         }
       });
 
       el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${gridHtml}${barsHtml}</svg>`;
+
+      const svg = el.querySelector("svg");
+      if (!svg) return;
+
+      svg.querySelectorAll(".chart-bar-slot").forEach((grp) => {
+        const i = Number.parseInt(grp.dataset.idx, 10);
+        const d = items[i];
+        grp.addEventListener("mouseenter", (evt) => {
+          const brutRef = d.brut > 0 ? d.brut : 1;
+          const rows = [
+            { color: "#3b82f6", label: "Salaire Brut", value: `${fmt(d.brut)} € (100 %)` },
+            { color: "#10b981", label: "Net payé", value: `${fmt(d.netPaye)} € (${((d.netPaye / brutRef) * 100).toFixed(1)} %)` },
+            { color: "#f59e0b", label: "PAS (Impôt)", value: `${fmt(d.pas)} € (${((d.pas / brutRef) * 100).toFixed(1)} %)` },
+            { color: "#06b6d4", label: "Tickets rest.", value: `${fmt(d.montantTicketsMois)} € (${((d.montantTicketsMois / brutRef) * 100).toFixed(1)} %)` },
+            { color: "#ef4444", label: "Cotisations sal.", value: `${fmt(d.cotisations)} € (${((d.cotisations / brutRef) * 100).toFixed(1)} %)` }
+          ];
+          afficherTooltipGraphique(evt, d.mois, rows);
+        });
+        grp.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
+        grp.addEventListener("mouseleave", () => masquerTooltipGraphique());
+      });
     }
 
     let cacheDonneesAnalytics = [];
 
-    function rendreChartCotisationsSections() {
-      const el = document.getElementById("chartCotisationsSections");
+    function rendreChartCotisationsSections(targetContainerId = "chartCotisationsSections", isLarge = false) {
+      const el = document.getElementById(targetContainerId);
       const selMois = document.getElementById("filtreMoisCotisChart");
       if (!el || !selMois) return;
 
@@ -3167,30 +3544,55 @@
       const maxVal = Math.max(...entries.map(([, v]) => Math.abs(v)), 1);
       const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#6366f1", "#64748b"];
 
-      const rowH = 28;
-      const W = 580;
-      const H = Math.max(140, entries.length * rowH + 24);
-      const labelW = 145;
-      const valW = 115;
-      const barMaxW = W - labelW - valW - 12;
+      const rowH = isLarge ? 38 : 28;
+      const W = isLarge ? 1040 : 580;
+      const H = Math.max(isLarge ? 220 : 140, entries.length * rowH + 28);
+      const labelW = isLarge ? 260 : 145;
+      const valW = isLarge ? 155 : 115;
+      const barMaxW = W - labelW - valW - 16;
+      const barH = isLarge ? 22 : 15;
+      const fontSize = isLarge ? 13 : 11;
 
       let rowsSvg = "";
       entries.forEach(([sec, val], idx) => {
-        const y = 12 + idx * rowH;
+        const y = 14 + idx * rowH;
         const w = Math.max(2, (Math.abs(val) / maxVal) * barMaxW);
         const partPct = (Math.max(0, val) / totalSec) * 100;
         const col = colors[idx % colors.length];
-        const secShort = sec.length > 21 ? sec.slice(0, 20) + "…" : sec;
+        const maxChars = isLarge ? 38 : 21;
+        const secShort = sec.length > maxChars ? sec.slice(0, maxChars - 1) + "…" : sec;
 
         rowsSvg += `
-          <text x="${labelW - 8}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="var(--text-label)"><title>${sec}</title>${secShort}</text>
-          <rect x="${labelW}" y="${y + 3}" width="${barMaxW}" height="15" rx="4" fill="var(--border-card)" opacity="0.35" />
-          <rect x="${labelW}" y="${y + 3}" width="${w.toFixed(1)}" height="15" rx="4" fill="${col}"><title>${sec} : ${fmt(val)} € (${partPct.toFixed(1)} %)</title></rect>
-          <text x="${labelW + barMaxW + 8}" y="${y + 14}" text-anchor="start" font-size="10.5" font-weight="700" fill="var(--text-main)">${fmt(val)} € (${partPct.toFixed(0)}%)</text>
+          <g class="chart-sec-row" data-idx="${idx}">
+            <rect class="sec-bg" x="4" y="${y}" width="${W - 8}" height="${rowH - 4}" rx="6" fill="var(--border-card)" opacity="0" />
+            <text x="${labelW - 10}" y="${y + (barH / 2) + 6}" text-anchor="end" font-size="${fontSize}" font-weight="600" fill="var(--text-label)">${secShort}</text>
+            <rect x="${labelW}" y="${y + 3}" width="${barMaxW}" height="${barH}" rx="5" fill="var(--border-card)" opacity="0.35" />
+            <rect x="${labelW}" y="${y + 3}" width="${w.toFixed(1)}" height="${barH}" rx="5" fill="${col}" />
+            <text x="${labelW + barMaxW + 10}" y="${y + (barH / 2) + 6}" text-anchor="start" font-size="${fontSize}" font-weight="700" fill="var(--text-main)">${fmt(val)} € (${partPct.toFixed(1)}%)</text>
+          </g>
         `;
       });
 
       el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${rowsSvg}</svg>`;
+
+      const svg = el.querySelector("svg");
+      if (!svg) return;
+
+      svg.querySelectorAll(".chart-sec-row").forEach((grp) => {
+        const idx = Number.parseInt(grp.dataset.idx, 10);
+        const [sec, val] = entries[idx];
+        const partPct = (Math.max(0, val) / totalSec) * 100;
+        const col = colors[idx % colors.length];
+        grp.addEventListener("mouseenter", (evt) => {
+          afficherTooltipGraphique(evt, sec, [
+            { color: col, label: "Montant cotisations", value: `${fmt(val)} €` },
+            { color: null, label: "Part du total", value: `${partPct.toFixed(2).replace(".", ",")} %` },
+            { color: null, label: "Total toutes sections", value: `${fmt(totalSec)} €` }
+          ]);
+        });
+        grp.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
+        grp.addEventListener("mouseleave", () => masquerTooltipGraphique());
+      });
     }
 
     let periodeSliderRange = { startMois: null, endMois: null };
@@ -3370,6 +3772,7 @@
           const n = filtres.length;
           const sumHTrav = round2(filtres.reduce((a, d) => a + d.heuresTravaillees, 0));
           const sumHPay = round2(filtres.reduce((a, d) => a + d.heuresPayees, 0));
+          const sumHAst = round2(filtres.reduce((a, d) => a + d.heuresAstreinte, 0));
           const diffHMaladie = round2(sumHPay - sumHTrav);
           const sumPlafondSS = round2(filtres.reduce((a, d) => a + d.plafondSS, 0));
           const sumBaseSS = round2(filtres.reduce((a, d) => a + d.baseSS, 0));
@@ -3402,12 +3805,13 @@
             <div class="kpi-card">
               <span class="kpi-label">Cumul Coût salarial</span>
               <span class="kpi-val">${fmt(sumCoutSal)} €</span>
-              <span class="kpi-sub">Brut ${fmt(sumBrut)} € + Cotis. pat. <strong>${fmt(sumCotisPat)} €</strong></span>
+              <span class="kpi-sub">Brut ${fmt(sumBrut)} € + Cotisations pat. <strong>${fmt(sumCotisPat)} €</strong></span>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">Cumul Heures (Trav. / Payées)</span>
               <span class="kpi-val">${fmt(sumHTrav)} h / ${fmt(sumHPay)} h</span>
               <span class="kpi-sub">${diffHMaladie > 0 ? `Dont ${fmt(diffHMaladie)} h maladie/abs. payées` : "Aucune heure d'absence maladie"}</span>
+              <span class="kpi-sub">${sumHAst > 0 ? `Cumul astreintes : <strong>${fmt(sumHAst)} h</strong>` : "Aucune heure d'astreinte"}</span>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">Cumul Base SS / Plafond SS</span>
@@ -3422,7 +3826,7 @@
             <div class="kpi-card">
               <span class="kpi-label">Taux moyen cotis. / PAS</span>
               <span class="kpi-val">${tauxCotisMoy.toFixed(2)} % · ${tauxPasMoy.toFixed(2)} %</span>
-              <span class="kpi-sub">Cotis. sal. ${fmt(sumCotis)} € · PAS ${fmt(sumPas)} €</span>
+              <span class="kpi-sub">Cotisations sal. ${fmt(sumCotis)} € · PAS ${fmt(sumPas)} €</span>
             </div>
           `;
         }
@@ -3446,6 +3850,7 @@
       ], "%", true);
 
       rendreChartCotisationsSections();
+      rendreContenuModalGraphique();
 
       // 3. Tableau récapitulatif annuel (toujours sur l'ensemble des années pour comparaison)
       const tbodyAnnuel = document.getElementById("tbodyAnnuel");
@@ -3653,12 +4058,13 @@
         return { heures: 0, lignesDetail: [], resumeCourt: "" };
       }
 
+      const { hSem, hFerie, hWe, hWeComplet } = getReglesAstreinteRef();
       const setDates = new Set(sorted);
       const consumed = new Set();
       const lignesDetail = [];
       let totalHeures = 0;
 
-      // 1. Détection des week-ends complets Vendredi + Samedi + Dimanche (64h du vendredi soir au lundi matin)
+      // 1. Détection des week-ends complets Vendredi + Samedi + Dimanche (hSem + 2 * hWe)
       for (const iso of sorted) {
         if (consumed.has(iso)) continue;
         const dow = getDayOfWeekMon0(iso); // 4 = Vendredi
@@ -3671,11 +4077,12 @@
             consumed.add(dim);
             const ferieVen = estJourFerie(iso);
             if (ferieVen) {
-              totalHeures += 71;
-              lignesDetail.push(`Week-end ${iso} → ${dim} (Ven. férié ${ferieVen}) : 64 h + 7 h = 71 h`);
+              const totWeFerie = round2(hWeComplet + hFerie);
+              totalHeures += totWeFerie;
+              lignesDetail.push(`Week-end ${iso} → ${dim} (Ven. férié ${ferieVen}) : ${hWeComplet} h + ${hFerie} h = ${totWeFerie} h`);
             } else {
-              totalHeures += 64;
-              lignesDetail.push(`Week-end ${iso} → ${dim} (Ven. soir → Lun. matin) : 64 h`);
+              totalHeures += hWeComplet;
+              lignesDetail.push(`Week-end ${iso} → ${dim} (Ven. soir → Lun. matin) : ${hWeComplet} h`);
             }
           }
         }
@@ -3693,25 +4100,27 @@
         if (dow >= 0 && dow <= 3) {
           // Lundi à Jeudi
           if (ferie) {
-            totalHeures += 23;
-            lignesDetail.push(`${nomJ} ${iso} (Férié : ${ferie}) : 16 h + 7 h = 23 h`);
+            const hJourFerie = round2(hSem + hFerie);
+            totalHeures += hJourFerie;
+            lignesDetail.push(`${nomJ} ${iso} (Férié : ${ferie}) : ${hSem} h + ${hFerie} h = ${hJourFerie} h`);
           } else {
-            totalHeures += 16;
-            lignesDetail.push(`${nomJ} ${iso} (Semaine) : 16 h`);
+            totalHeures += hSem;
+            lignesDetail.push(`${nomJ} ${iso} (Semaine) : ${hSem} h`);
           }
         } else if (dow === 4) {
           // Vendredi seul (sans Sam-Dim cochés)
           if (ferie) {
-            totalHeures += 23;
-            lignesDetail.push(`${nomJ} ${iso} (Férié : ${ferie}) : 16 h + 7 h = 23 h`);
+            const hJourFerie = round2(hSem + hFerie);
+            totalHeures += hJourFerie;
+            lignesDetail.push(`${nomJ} ${iso} (Férié : ${ferie}) : ${hSem} h + ${hFerie} h = ${hJourFerie} h`);
           } else {
-            totalHeures += 16;
-            lignesDetail.push(`${nomJ} ${iso} (Vendredi seul — cochez Sam & Dim pour le forfait 64 h) : 16 h`);
+            totalHeures += hSem;
+            lignesDetail.push(`${nomJ} ${iso} (Vendredi seul — cochez Sam & Dim pour le forfait ${hWeComplet} h) : ${hSem} h`);
           }
         } else {
-          // Samedi ou Dimanche isolé (24h par journée complète si non groupé Ven-Sam-Dim)
-          totalHeures += 24;
-          lignesDetail.push(`${nomJ} ${iso} (Jour WE isolé — cochez Ven à Dim pour 64 h) : 24 h`);
+          // Samedi ou Dimanche isolé
+          totalHeures += hWe;
+          lignesDetail.push(`${nomJ} ${iso} (Jour WE — cochez Ven à Dim pour ${hWeComplet} h) : ${hWe} h`);
         }
       }
 
@@ -3853,7 +4262,7 @@
         : "";
 
       if (moisErreur.length > 0) {
-        bar.innerHTML = `<span class="small" style="font-weight:700; color:var(--diff-text); margin-right:4px;">Écarts détectés :</span>` + chipsHtml + infoMasques;
+        bar.innerHTML = `<span class="small" style="font-weight:700; color:var(--diff-text); margin-right:4px;">Écarts détectés :</span>` + chipsHtml;
       } else if (moisAvenir.length > 0) {
         bar.innerHTML = `<span class="small" style="font-weight:700; color:var(--ok-text); margin-right:4px;">✓ Aucun écart · À venir :</span>` + chipsHtml + infoMasques;
       } else {
@@ -4170,13 +4579,14 @@
         if (isSelected) cell.classList.add("selected");
         if (savedMois) cell.classList.add("saved-astreinte");
 
+        const { hSem, hFerie, hWe } = getReglesAstreinteRef();
         let hintHrs = "";
         if (dow <= 3) {
-          hintHrs = ferie ? "23h (16+7)" : "16h";
+          hintHrs = ferie ? `${round2(hSem + hFerie)}h (${hSem}+${hFerie})` : `${hSem}h`;
         } else if (dow === 4) {
-          hintHrs = ferie ? "23h / WE" : "Ven (WE)";
+          hintHrs = ferie ? `${round2(hSem + hFerie)}h / WE` : `${hSem}h / WE`;
         } else {
-          hintHrs = dow === 5 ? "Sam (WE)" : "Dim (WE)";
+          hintHrs = dow === 5 ? `Sam (${hWe}h)` : `Dim (${hWe}h)`;
         }
 
         cell.title = [
