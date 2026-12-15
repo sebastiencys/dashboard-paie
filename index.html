@@ -332,6 +332,99 @@
     .cal-day.saved-astreinte {
       box-shadow: inset 0 -3px 0 #10b981;
     }
+    .cal-day.recup-acquise {
+      border-color: #0d9488;
+      background: rgba(13, 148, 136, 0.13);
+    }
+    .cal-day.recup-prise {
+      border-color: #9333ea;
+      background: rgba(147, 51, 234, 0.13);
+    }
+    .cal-day.selected.recup-acquise {
+      background: linear-gradient(135deg, #dbeafe 55%, rgba(13, 148, 136, 0.25) 100%);
+    }
+    .cal-day.selected.recup-prise {
+      background: linear-gradient(135deg, #dbeafe 55%, rgba(147, 51, 234, 0.25) 100%);
+    }
+    body.dark .cal-day.selected.recup-acquise {
+      background: linear-gradient(135deg, #1e3a8a 55%, rgba(13, 148, 136, 0.35) 100%);
+    }
+    body.dark .cal-day.selected.recup-prise {
+      background: linear-gradient(135deg, #1e3a8a 55%, rgba(147, 51, 234, 0.35) 100%);
+    }
+    .cal-recup-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+    .cal-recup-tag.acquise {
+      background: #ccfbf1;
+      color: #115e59;
+      border: 1px solid #5eead4;
+    }
+    body.dark .cal-recup-tag.acquise {
+      background: #134e4a;
+      color: #99f6e4;
+      border-color: #0d9488;
+    }
+    .cal-recup-tag.prise {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #d8b4fe;
+    }
+    body.dark .cal-recup-tag.prise {
+      background: #581c87;
+      color: #e9d5ff;
+      border-color: #9333ea;
+    }
+    .cal-mode-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .cal-mode-btn {
+      background: transparent !important;
+      color: var(--text-label) !important;
+      border: 1px solid transparent !important;
+      padding: 5px 10px !important;
+      font-size: 12px !important;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .cal-mode-btn:hover {
+      background: var(--ghost-bg) !important;
+    }
+    .cal-mode-btn.active-ferie {
+      background: #f59e0b !important;
+      color: #ffffff !important;
+      border-color: #d97706 !important;
+    }
+    .cal-mode-btn.active-astreinte {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+    }
+    .cal-mode-btn.active-recup {
+      background: #0d9488 !important;
+      color: #ffffff !important;
+      border-color: #0f766e !important;
+    }
+    .cal-config-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
     .cal-day-top {
       display: flex;
       justify-content: space-between;
@@ -493,6 +586,19 @@
     .chart-sec-row { cursor: pointer; }
     .chart-sec-row:hover rect.sec-bg { opacity: 0.65; }
 
+    /* --- BILAN ASTREINTES FÉRIÉES & RÉCUPÉRATIONS --- */
+    .bilan-note { font-size: 11.5px; color: var(--text-muted); background: var(--bg-sub); border: 1px solid var(--border-card); border-radius: 8px; padding: 8px 10px; margin: 0 0 14px; line-height: 1.5; }
+    .kpi-card.k-ferie-sem { border-left: 4px solid #f59e0b; }
+    .kpi-card.k-ferie-we { border-left: 4px solid #8b5cf6; }
+    .kpi-card.k-ferie-tot { border-left: 4px solid #ef4444; }
+    .kpi-card.k-recup-acq { border-left: 4px solid #10b981; }
+    .kpi-card.k-recup-pris { border-left: 4px solid #fb923c; }
+    .kpi-card.k-recup-solde { border-left: 4px solid #6366f1; }
+    .bilan-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+    .bilan-scroll { max-height: 280px; overflow: auto; }
+    .bilan-table th, .bilan-table td { white-space: nowrap; }
+    .bilan-pos { color: var(--ok-text); font-weight: 700; }
+    .bilan-neg { color: var(--diff-text); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -510,7 +616,7 @@
   <div class="card">
     <div class="bar">
       <button type="button" onclick="basculerPanneau('panelMois', true)">+ Ajouter un mois</button>
-      <button type="button" class="secondary" id="btnToggleAstreintes" onclick="ouvrirCalendrierAstreintes()">📅 Calendrier d'astreintes</button>
+      <button type="button" class="secondary" id="btnToggleAstreintes" onclick="ouvrirCalendrierAstreintes()">📅 Calendrier (Astreintes & Récup.)</button>
       <button type="button" class="secondary" id="btnToggleRef" onclick="basculerPanneau('panelRef')">Références</button>
 
       <button type="button" class="ghost" onclick="document.getElementById('jsonImport').click()">Importer JSON</button>
@@ -546,9 +652,6 @@
       <label>Plafond SS référence (€)<input id="ref_plafondSS" type="number" step="0.01" placeholder="3925.00" title="Plafond mensuel de la Sécurité sociale (PMSS) utilisé par défaut pour chaque mois" /></label>
       <label>Ticket restau salarié (€/ticket)<input id="ref_ticketsRestaurantSalarial" type="number" step="0.01" title="Part salariale par titre restaurant déduite entre Net social et Net avant impôt" /></label>
       <label>Taux PAS / net imposable (%)<input id="ref_tauxPasPct" type="number" step="0.01" /></label>
-      <label>Astreinte semaine (h/jour)<input id="ref_astreinteHeuresSemaine" type="number" step="0.5" placeholder="16" title="Durée par défaut d'une astreinte en semaine (Lun–Ven)" /></label>
-      <label>Majoration jour férié semaine (+h)<input id="ref_astreinteHeuresFerieSemaine" type="number" step="0.5" placeholder="7" title="Heures supplémentaires ajoutées si un jour d'astreinte en semaine est férié" /></label>
-      <label>Astreinte week-end (h/jour)<input id="ref_astreinteHeuresWeekend" type="number" step="0.5" placeholder="24" title="Durée d'un jour d'astreinte le week-end (Samedi / Dimanche)" /></label>
     </div>
 
     <div class="sous-box">
@@ -665,20 +768,48 @@
     </form>
   </div>
 
-  <!-- CALENDRIER D'ASTREINTES & CONTRÔLE DES HEURES -->
+  <!-- CALENDRIER D'ASTREINTES, RÉCUPÉRATIONS & CONTRÔLE DES HEURES -->
   <div class="card" id="panelAstreintes">
     <div class="analytics-header" style="margin-bottom:8px;">
       <div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <h2 style="margin:0;">Calendrier des astreintes & contrôle des heures de paie</h2>
+          <h2 style="margin:0;">Calendrier : Astreintes, Récupérations & Contrôle des heures</h2>
           <span id="astreintesGlobalStatusPill" class="ref-pill active">—</span>
+          <span id="recupSoldeGlobalPill" class="ref-pill active" title="Solde global des heures de récupération (Acquises − Prises)">Récup. : 0,00 h</span>
         </div>
         <p class="small" id="astreintesReglesDesc" style="margin:4px 0 0;">
-          Cliquez sur les jours d'astreinte (Semaine : <strong>16 h/j</strong>, Férié semaine : <strong>+7 h</strong>, Week-end : <strong>24 h/j</strong>), rattachez la période au mois de paie et vérifiez la correspondance avec les heures payées.
+          Activez un mode (<strong>Férié</strong>, <strong>Astreinte</strong> ou <strong>Récupération</strong>) pour éditer les jours sur le calendrier.
         </p>
       </div>
       <div class="bar">
+        <button type="button" class="ghost" id="btnToggleCalConfig" onclick="basculerConfigCalendrier()" title="Configurer les durées par défaut (astreintes, récupération)">⚙️ Paramètres calendrier</button>
         <button type="button" class="ghost" id="btnToggleAstreintesBody" onclick="basculerVisibiliteAstreintes()">Afficher</button>
+      </div>
+    </div>
+
+    <!-- PARAMÈTRES DE RÉFÉRENCE DU CALENDRIER (STOCKÉS AU NIVEAU DU CALENDRIER) -->
+    <div id="calConfigPanel" class="cal-config-panel hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+        <strong style="font-size:13px; color:var(--accent-title);">Paramètres de référence du calendrier (enregistrés dans le JSON)</strong>
+        <button type="button" class="ghost" style="padding:3px 8px; font-size:11.5px;" onclick="basculerConfigCalendrier()">Fermer ✕</button>
+      </div>
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
+        <label>
+          Astreinte semaine (h/jour)
+          <input id="cal_astreinteHeuresSemaine" type="number" step="0.5" placeholder="16" oninput="sauvegarderParamsCalendrier()" />
+        </label>
+        <label>
+          Majoration férié semaine (+h)
+          <input id="cal_astreinteHeuresFerieSemaine" type="number" step="0.5" placeholder="7" oninput="sauvegarderParamsCalendrier()" />
+        </label>
+        <label>
+          Astreinte week-end (h/jour)
+          <input id="cal_astreinteHeuresWeekend" type="number" step="0.5" placeholder="24" oninput="sauvegarderParamsCalendrier()" />
+        </label>
+        <label>
+          Journée de récupération (h/jour)
+          <input id="cal_recuperationHeuresJour" type="number" step="0.25" placeholder="7" title="Nombre d'heures par défaut pour une journée de récupération acquise ou prise" oninput="sauvegarderParamsCalendrier()" />
+        </label>
       </div>
     </div>
 
@@ -692,27 +823,39 @@
           <div class="cal-nav">
             <div class="bar" style="gap:6px;">
               <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(-1)" title="Mois précédent">◀</button>
-              <strong id="calTitreMois" style="min-width:145px; text-align:center; font-size:14px;">—</strong>
+              <strong id="calTitreMois" style="min-width:140px; text-align:center; font-size:14px;">—</strong>
               <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(1)" title="Mois suivant">▶</button>
             </div>
-            <div class="bar" style="gap:6px;">
-              <button type="button" class="ghost" style="font-size:11.5px; padding:5px 8px;" onclick="toggleModeFerieCalendrier()" id="btnModeFerie">Mode férié : OFF</button>
-              <button type="button" class="ghost" style="font-size:11.5px; padding:5px 8px;" onclick="effacerSelectionCalendrier()">Effacer sélection</button>
+
+            <!-- 3 BOUTONS DE MODE EXCLUSIFS (RECLIQUER DÉSACTIVE LE MODE) -->
+            <div class="cal-mode-group" role="group" aria-label="Mode d'interaction du calendrier">
+              <button type="button" class="cal-mode-btn" id="btnModeFerie" onclick="basculerModeCalendrier('ferie')" title="Cliquer un jour bascule son statut Férié (personnalisé dans le JSON). Recliquer désactive le mode.">🟨 Férié</button>
+              <button type="button" class="cal-mode-btn" id="btnModeAstreinte" onclick="basculerModeCalendrier('astreinte')" title="Cliquer un jour sélectionne ou désélectionne une astreinte. Recliquer désactive le mode.">🟦 Astreinte</button>
+              <button type="button" class="cal-mode-btn" id="btnModeRecup" onclick="basculerModeCalendrier('recup')" title="Cycle au clic : 1er clic = Récupération acquise (+h), 2e clic = Récupération prise (−h), 3e clic = Désélection. Recliquer désactive le mode.">🔄 Récupération</button>
             </div>
+          </div>
+
+          <div id="calModeHelperBanner" class="small" style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:var(--bg-card); border:1px dashed var(--border-input);">
+            Sélectionnez un mode ci-dessus (<strong>Férié</strong>, <strong>Astreinte</strong> ou <strong>Récupération</strong>) pour modifier les jours du calendrier.
           </div>
 
           <div class="cal-grid" id="calGridAstreintes"></div>
 
           <div class="cal-legend">
-            <span>🟦 Sélection en cours</span>
-            <span>🟩 Déjà enregistrée</span>
-            <span>🟨 Jour férié (clic droit ou <em>Mode férié</em> pour basculer)</span>
+            <span>🟦 Astreinte en cours</span>
+            <span>🟩 Astreinte enregistrée</span>
+            <span>🟨 Férié</span>
+            <span style="color:#0d9488; font-weight:600;">🟢 Récup. acquise (+h)</span>
+            <span style="color:#9333ea; font-weight:600;">🟣 Récup. prise (−h)</span>
           </div>
         </div>
 
-        <!-- DROITE : CALCUL DES HEURES & RATTACHEMENT AU MOIS DE PAIE -->
+        <!-- DROITE : SYNTHÈSE ASTREINTES, RÉCUPÉRATIONS & RATTACHEMENT AU MOIS DE PAIE -->
         <div class="astreinte-summary-box">
-          <h3 style="margin:0; font-size:14px; color:var(--accent-title);">Astreinte sélectionnée</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <h3 style="margin:0; font-size:14px; color:var(--accent-title);">Astreintes & Récupérations</h3>
+            <button type="button" class="ghost" style="font-size:11.5px; padding:4px 8px;" onclick="effacerSelectionCalendrier()">Effacer sélection astreinte</button>
+          </div>
 
           <div class="grid" style="grid-template-columns: 1fr 1fr;">
             <label>
@@ -720,32 +863,124 @@
               <select id="astreinteMoisPaie"></select>
             </label>
             <label>
-              Heures calculées (ajustables)
+              Heures astreinte (ajustables)
               <input type="number" id="astreinteHeuresCalc" step="0.5" value="0" />
             </label>
           </div>
 
           <label>
-            Libellé / Commentaire (optionnel)
+            Libellé / Commentaire astreinte (optionnel)
             <input type="text" id="astreinteLibelle" placeholder="Ex. Astreinte week-end S48, Ast. jour férié..." style="text-align:left;" />
           </label>
 
           <div id="astreinteDetailCalcul" class="small" style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:6px; padding:8px 10px; line-height:1.45;">
-            Sélectionnez un ou plusieurs jours sur le calendrier à gauche.
+            Sélectionnez un ou plusieurs jours d'astreinte sur le calendrier à gauche.
           </div>
 
           <div class="bar">
-            <button type="button" onclick="enregistrerAstreinteSelectionnee()">Enregistrer les dates pour ce mois de paie</button>
+            <button type="button" onclick="enregistrerAstreinteSelectionnee()">Enregistrer les astreintes pour ce mois de paie</button>
           </div>
 
-          <div class="sous-box" style="margin-top:4px; padding-top:10px;">
+          <!-- BLOC GESTION DES HEURES DE RÉCUPÉRATION -->
+          <div class="sous-box" style="margin-top:2px; padding-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+              <strong style="font-size:13px; color:#0d9488;">Heures de récupération (Acquises & Prises)</strong>
+              <span id="recupMoisBadge" class="badge">Mois affiché : +0 h / −0 h</span>
+            </div>
+            <p class="small" style="margin:0 0 6px;">
+              Cliquez sur le badge d'une date (ou dans la liste ci-dessous) pour ajuster manuellement le nombre d'heures de récupération de cette journée.
+            </p>
+            <div id="recupListeMois" style="display:flex; flex-direction:column; gap:5px; max-height:165px; overflow-y:auto;"></div>
+          </div>
+
+          <!-- BLOC CORRESPONDANCE ASTREINTES BULLETIN -->
+          <div class="sous-box" style="margin-top:2px; padding-top:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-              <strong style="font-size:13px;">Correspondance par mois de paie</strong>
+              <strong style="font-size:13px;">Correspondance astreintes / bulletin</strong>
               <span id="astreinteComparaisonBadge" class="badge">—</span>
             </div>
             <div id="astreinteComparaisonDetail" class="small" style="margin-bottom:8px;"></div>
-            <div id="astreintesListeMois" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
+            <div id="astreintesListeMois" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BILAN : ASTREINTES EN JOUR FÉRIÉ & RÉCUPÉRATIONS -->
+  <div class="card" id="panelBilanFeries">
+    <div class="analytics-header">
+      <div>
+        <h2 style="margin:0;">Bilan : Astreintes en jours fériés & Récupérations</h2>
+        <p class="small" style="margin:2px 0 0;">Cumul des heures d'astreinte effectuées sur jours fériés (semaine / week-end) et des heures de récupération acquises et prises (jours fériés / hors jours fériés).</p>
+      </div>
+      <div class="period-controls">
+        <label style="flex-direction:row; align-items:center; gap:6px;">
+          Période :
+          <select id="bilanFeriesAnnee" onchange="changerAnneeBilanFeries()">
+            <option value="ALL">Toutes les années</option>
+          </select>
+        </label>
+        <button type="button" class="ghost" id="btnToggleBilanFeries" onclick="basculerBilanFeries()">Masquer</button>
+      </div>
+    </div>
+
+    <div id="bilanFeriesBody">
+      <div class="bilan-note">
+        <strong>Mode de calcul :</strong> les heures d'astreinte sont ventilées <em>jour par jour</em> avec les règles de vos paramètres calendrier
+        (semaine&nbsp;: h/jour + majoration férié ; week-end&nbsp;: h/jour). <strong>Férié en semaine</strong> = lundi à vendredi, <strong>férié en week-end</strong> = samedi ou dimanche.
+        Pour les récupérations, un jour est classé « férié » quand la <em>date de la récupération</em> est un jour férié (légal ou personnalisé dans le calendrier).
+        Les récupérations se saisissent dans le calendrier (bouton <strong>Récupération</strong>). La période filtre les astreintes selon leur mois de paie et les récupérations selon leur date.
+      </div>
+
+      <div class="kpi-grid" id="bilanFeriesKpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3><span>A. Heures d'astreinte en jour férié par mois de paie</span></h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>Férié en semaine</span>
+            <span><i class="legend-dot" style="background:#8b5cf6;"></i>Férié en week-end</span>
+          </div>
+          <div class="svg-wrap" id="chartBilanFeriesMois"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3><span>B. Cumul des heures d'astreinte fériées dans le temps</span></h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>Cumul férié semaine</span>
+            <span><i class="legend-dot" style="background:#8b5cf6;"></i>Cumul férié week-end</span>
+            <span><i class="legend-dot" style="background:#ef4444;"></i>Cumul total férié</span>
+          </div>
+          <div class="svg-wrap" id="chartBilanFeriesCumul"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3><span>C. Part des jours fériés dans les heures d'astreinte</span></h3>
+          <div class="svg-wrap" id="chartBilanFeriesDonut"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3><span>D. Récupérations par mois : acquises, prises & solde cumulé</span></h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#10b981;"></i>Acquises hors férié</span>
+            <span><i class="legend-dot" style="background:#047857;"></i>Acquises férié</span>
+            <span><i class="legend-dot" style="background:#fb923c;"></i>Prises hors férié</span>
+            <span><i class="legend-dot" style="background:#c2410c;"></i>Prises férié</span>
+            <span><i class="legend-dot" style="background:#6366f1;"></i>Solde cumulé</span>
+          </div>
+          <div class="svg-wrap" id="chartBilanRecups"></div>
+        </div>
+      </div>
+
+      <div class="charts-grid" style="margin-bottom:0;">
+        <div class="chart-box">
+          <h3><span>Récupérations : acquises / prises selon férié ou non</span></h3>
+          <div class="table-wrap" id="bilanRecupTable"></div>
+        </div>
+        <div class="chart-box">
+          <h3><span>Détail des jours fériés d'astreinte</span></h3>
+          <div class="table-wrap bilan-scroll" id="bilanFeriesDetail"></div>
         </div>
       </div>
     </div>
@@ -922,20 +1157,31 @@
   <script>
     const CHAMPS_REF = [
       "nbHeures", "plafondSS", "partPatronaleMutuellePrevoyance",
-      "ticketsRestaurantSalarial", "tauxPasPct",
-      "astreinteHeuresSemaine", "astreinteHeuresFerieSemaine", "astreinteHeuresWeekend"
+      "ticketsRestaurantSalarial", "tauxPasPct"
     ];
 
-    function getReglesAstreinteRef() {
+    function getReglesCalendrier() {
+      const calCfg = docJson.calendrierConfig || {};
       const r = docJson.reference || {};
-      const hSem = (r.astreinteHeuresSemaine !== undefined && r.astreinteHeuresSemaine !== null && String(r.astreinteHeuresSemaine).trim() !== "")
-        ? num(r.astreinteHeuresSemaine) : 16;
-      const hFerie = (r.astreinteHeuresFerieSemaine !== undefined && r.astreinteHeuresFerieSemaine !== null && String(r.astreinteHeuresFerieSemaine).trim() !== "")
-        ? num(r.astreinteHeuresFerieSemaine) : 7;
-      const hWe = (r.astreinteHeuresWeekend !== undefined && r.astreinteHeuresWeekend !== null && String(r.astreinteHeuresWeekend).trim() !== "")
-        ? num(r.astreinteHeuresWeekend) : 24;
+      const readVal = (key, defVal) => {
+        if (calCfg[key] !== undefined && calCfg[key] !== null && String(calCfg[key]).trim() !== "") {
+          return num(calCfg[key]);
+        }
+        if (r[key] !== undefined && r[key] !== null && String(r[key]).trim() !== "") {
+          return num(r[key]);
+        }
+        return defVal;
+      };
+      const hSem = readVal("astreinteHeuresSemaine", 16);
+      const hFerie = readVal("astreinteHeuresFerieSemaine", 7);
+      const hWe = readVal("astreinteHeuresWeekend", 24);
+      const hRecupJour = readVal("recuperationHeuresJour", 7);
       const hWeComplet = round2(hSem + 2 * hWe);
-      return { hSem, hFerie, hWe, hWeComplet };
+      return { hSem, hFerie, hWe, hWeComplet, hRecupJour };
+    }
+
+    function getReglesAstreinteRef() {
+      return getReglesCalendrier();
     }
 
     const num = (v) => {
@@ -1263,7 +1509,29 @@
       const moisArr = parsed && Array.isArray(parsed.mois) ? parsed.mois : (Array.isArray(parsed) ? parsed : []);
       const astArr = parsed && Array.isArray(parsed.astreintes) ? parsed.astreintes : [];
       const feriesCustom = parsed && parsed.joursFeriesCustom && typeof parsed.joursFeriesCustom === "object" ? parsed.joursFeriesCustom : {};
-      docJson = { reference: refObj, mois: moisArr, astreintes: astArr, joursFeriesCustom: feriesCustom };
+      const recupsObj = parsed && parsed.recuperations && typeof parsed.recuperations === "object" && !Array.isArray(parsed.recuperations)
+        ? parsed.recuperations : {};
+      const calCfgObj = parsed && parsed.calendrierConfig && typeof parsed.calendrierConfig === "object"
+        ? { ...parsed.calendrierConfig } : {};
+      ["astreinteHeuresSemaine", "astreinteHeuresFerieSemaine", "astreinteHeuresWeekend", "recuperationHeuresJour"].forEach((k) => {
+        if (calCfgObj[k] === undefined && refObj[k] !== undefined) {
+          calCfgObj[k] = num(refObj[k]);
+        }
+        delete refObj[k];
+      });
+      if (calCfgObj.astreinteHeuresSemaine === undefined) calCfgObj.astreinteHeuresSemaine = 16;
+      if (calCfgObj.astreinteHeuresFerieSemaine === undefined) calCfgObj.astreinteHeuresFerieSemaine = 7;
+      if (calCfgObj.astreinteHeuresWeekend === undefined) calCfgObj.astreinteHeuresWeekend = 24;
+      if (calCfgObj.recuperationHeuresJour === undefined) calCfgObj.recuperationHeuresJour = 7;
+
+      docJson = {
+        reference: refObj,
+        calendrierConfig: calCfgObj,
+        mois: moisArr,
+        astreintes: astArr,
+        joursFeriesCustom: feriesCustom,
+        recuperations: recupsObj
+      };
       unpilledHoursSet.clear();
       collapsedSectionsOverride.clear();
       rendreTout();
@@ -2575,28 +2843,36 @@
       };
     }
 
+    function remplirChampsCalendrierConfig() {
+      const regles = getReglesCalendrier();
+      const mapFields = {
+        cal_astreinteHeuresSemaine: regles.hSem,
+        cal_astreinteHeuresFerieSemaine: regles.hFerie,
+        cal_astreinteHeuresWeekend: regles.hWe,
+        cal_recuperationHeuresJour: regles.hRecupJour
+      };
+      Object.entries(mapFields).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      const descAstEl = document.getElementById("astreintesReglesDesc");
+      if (descAstEl) {
+        descAstEl.innerHTML = `Astreinte : <strong>${regles.hSem} h/j</strong> sem. (<strong>+${regles.hFerie} h</strong> férié, <strong>${regles.hWe} h/j</strong> WE) · Récupération par défaut : <strong>${regles.hRecupJour} h/j</strong>. Activez un bouton (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>) pour éditer les dates.`;
+      }
+    }
+
     function remplirChampsReference() {
       const r = docJson.reference || {};
-      const reglesAst = getReglesAstreinteRef();
       for (const k of CHAMPS_REF) {
         const el = document.getElementById("ref_" + k);
         if (!el) continue;
         if (k === "plafondSS") {
           el.value = getPlafondSSRef(r);
-        } else if (k === "astreinteHeuresSemaine") {
-          el.value = reglesAst.hSem;
-        } else if (k === "astreinteHeuresFerieSemaine") {
-          el.value = reglesAst.hFerie;
-        } else if (k === "astreinteHeuresWeekend") {
-          el.value = reglesAst.hWe;
         } else {
           el.value = r[k] ?? 0;
         }
       }
-      const descAstEl = document.getElementById("astreintesReglesDesc");
-      if (descAstEl) {
-        descAstEl.innerHTML = `Cliquez sur les jours d'astreinte (Semaine : <strong>${reglesAst.hSem} h/j</strong>, Férié en semaine : <strong>+${reglesAst.hFerie} h</strong> soit <strong>${round2(reglesAst.hSem + reglesAst.hFerie)} h</strong>, Week-end : <strong>${reglesAst.hWe} h/j</strong> soit <strong>${reglesAst.hWeComplet} h</strong> pour Ven→Dim), rattachez la période au mois de paie et vérifiez la correspondance avec les heures payées.`;
-      }
+      remplirChampsCalendrierConfig();
       rendreEditeurTauxRef(r.tauxHoraires);
       rendreEditeurLignes("refLignesContainer", r.lignesBrut, majTotalRefLignes);
       majTotalRefLignes();
@@ -3907,11 +4183,63 @@
       }
     }
 
-    /* --- CALENDRIER D'ASTREINTES & CONTRÔLE DES HEURES --- */
+    /* --- CALENDRIER D'ASTREINTES, RÉCUPÉRATIONS & CONTRÔLE DES HEURES --- */
     let calAstYear = new Date().getFullYear();
     let calAstMonth = new Date().getMonth(); // 0..11
-    let calSelectedDates = new Set(); // "YYYY-MM-DD"
-    let calModeFerie = false;
+    let calSelectedDates = new Set(); // "YYYY-MM-DD" pour les astreintes en cours de sélection
+    let calActiveMode = null; // null | "ferie" | "astreinte" | "recup"
+
+    function basculerConfigCalendrier() {
+      const panel = document.getElementById("calConfigPanel");
+      if (!panel) return;
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        remplirChampsCalendrierConfig();
+      }
+    }
+
+    function sauvegarderParamsCalendrier() {
+      if (!docJson.calendrierConfig || typeof docJson.calendrierConfig !== "object") {
+        docJson.calendrierConfig = {};
+      }
+      docJson.calendrierConfig.astreinteHeuresSemaine = num(document.getElementById("cal_astreinteHeuresSemaine")?.value);
+      docJson.calendrierConfig.astreinteHeuresFerieSemaine = num(document.getElementById("cal_astreinteHeuresFerieSemaine")?.value);
+      docJson.calendrierConfig.astreinteHeuresWeekend = num(document.getElementById("cal_astreinteHeuresWeekend")?.value);
+      docJson.calendrierConfig.recuperationHeuresJour = num(document.getElementById("cal_recuperationHeuresJour")?.value);
+
+      remplirChampsCalendrierConfig();
+      rendreCalendrierAstreintes();
+      majCalculAstreinteSelectionnee();
+      rendreResumeRecupGlobalEtMois();
+    }
+
+    function basculerModeCalendrier(mode) {
+      calActiveMode = (calActiveMode === mode) ? null : mode;
+      majInterfaceModeCalendrier();
+    }
+
+    function majInterfaceModeCalendrier() {
+      const btnFerie = document.getElementById("btnModeFerie");
+      const btnAst = document.getElementById("btnModeAstreinte");
+      const btnRecup = document.getElementById("btnModeRecup");
+      const banner = document.getElementById("calModeHelperBanner");
+
+      if (btnFerie) btnFerie.className = "cal-mode-btn" + (calActiveMode === "ferie" ? " active-ferie" : "");
+      if (btnAst) btnAst.className = "cal-mode-btn" + (calActiveMode === "astreinte" ? " active-astreinte" : "");
+      if (btnRecup) btnRecup.className = "cal-mode-btn" + (calActiveMode === "recup" ? " active-recup" : "");
+
+      if (!banner) return;
+      if (calActiveMode === "ferie") {
+        banner.innerHTML = `🟨 <strong>Mode Férié actif</strong> : cliquez sur un jour pour le basculer en <em>Férié</em> ou <em>Non férié</em> (enregistré dans le JSON). Recliquez sur <strong>Férié</strong> pour quitter ce mode.`;
+      } else if (calActiveMode === "astreinte") {
+        banner.innerHTML = `🟦 <strong>Mode Astreinte actif</strong> : cliquez sur les jours pour sélectionner ou désélectionner vos astreintes. Recliquez sur <strong>Astreinte</strong> pour quitter ce mode.`;
+      } else if (calActiveMode === "recup") {
+        const hDef = getReglesCalendrier().hRecupJour;
+        banner.innerHTML = `🔄 <strong>Mode Récupération actif</strong> (${fmt(hDef)} h/j) : 1<sup>er</sup> clic = <strong>Récup. acquise (+${fmt(hDef)} h)</strong> · 2<sup>e</sup> clic = <strong>Récup. prise (−${fmt(hDef)} h)</strong> · 3<sup>e</sup> clic = <strong>Désélectionner</strong>. Recliquez sur <strong>Récupération</strong> pour quitter.`;
+      } else {
+        banner.innerHTML = `Aucun mode d'édition actif — cliquez sur <strong>Férié</strong>, <strong>Astreinte</strong> ou <strong>Récupération</strong> ci-dessus pour interagir avec les dates.`;
+      }
+    }
 
     function basculerVisibiliteAstreintes() {
       const body = document.getElementById("astreintesBody");
@@ -3985,24 +4313,205 @@
       if (!docJson.joursFeriesCustom || typeof docJson.joursFeriesCustom !== "object") {
         docJson.joursFeriesCustom = {};
       }
+      const annee = Number.parseInt(isoStr.slice(0, 4), 10);
+      const legalLabel = Number.isFinite(annee) ? (getJoursFeriesFranceMap(annee).get(isoStr) || null) : null;
       const actuel = estJourFerie(isoStr);
+
       if (actuel) {
-        docJson.joursFeriesCustom[isoStr] = false;
+        // Était férié -> devient non férié : si légalement férié, on stocke false ; sinon on supprime la surcharge
+        if (legalLabel) {
+          docJson.joursFeriesCustom[isoStr] = false;
+        } else {
+          delete docJson.joursFeriesCustom[isoStr];
+        }
       } else {
-        docJson.joursFeriesCustom[isoStr] = "Férié";
+        // N'était pas férié -> devient férié : si légalement férié (masqué), on supprime la surcharge ; sinon on stocke "Férié"
+        if (legalLabel) {
+          delete docJson.joursFeriesCustom[isoStr];
+        } else {
+          docJson.joursFeriesCustom[isoStr] = "Férié";
+        }
       }
       rendreCalendrierAstreintes();
       majCalculAstreinteSelectionnee();
+      rendreBilanFeriesRecup();
     }
 
-    function toggleModeFerieCalendrier() {
-      calModeFerie = !calModeFerie;
-      const btn = document.getElementById("btnModeFerie");
-      if (btn) {
-        btn.textContent = calModeFerie ? "Mode férié : ON (cliquez un jour)" : "Mode férié : OFF";
-        btn.style.background = calModeFerie ? "#f59e0b" : "";
-        btn.style.color = calModeFerie ? "#fff" : "";
+    /* --- GESTION DES RÉCUPÉRATIONS (ACQUISES / PRISES) --- */
+    function getRecuperationsMap() {
+      if (!docJson.recuperations || typeof docJson.recuperations !== "object" || Array.isArray(docJson.recuperations)) {
+        docJson.recuperations = {};
       }
+      return docJson.recuperations;
+    }
+
+    function getRecuperationPourDate(isoStr) {
+      const recups = getRecuperationsMap();
+      const entry = recups[isoStr];
+      if (!entry || typeof entry !== "object") return null;
+      const type = entry.type === "prise" ? "prise" : (entry.type === "acquise" ? "acquise" : null);
+      if (!type) return null;
+      const hDef = getReglesCalendrier().hRecupJour;
+      const heures = (entry.heures !== undefined && entry.heures !== null && String(entry.heures).trim() !== "")
+        ? num(entry.heures) : hDef;
+      return { type, heures: round2(heures) };
+    }
+
+    function cyclerRecuperationDate(isoStr) {
+      const recups = getRecuperationsMap();
+      const courant = getRecuperationPourDate(isoStr);
+      const hDef = getReglesCalendrier().hRecupJour;
+
+      if (!courant) {
+        // 1er clic : Récupération acquise
+        recups[isoStr] = { type: "acquise", heures: round2(hDef) };
+      } else if (courant.type === "acquise") {
+        // 2e clic : Récupération prise (conserve le nombre d'heures saisi si modifié)
+        recups[isoStr] = { type: "prise", heures: courant.heures };
+      } else {
+        // 3e clic : Désélection
+        delete recups[isoStr];
+      }
+      rendreCalendrierAstreintes();
+      rendreResumeRecupGlobalEtMois();
+    }
+
+    function modifierHeuresRecuperationDate(isoStr, nouvellesHeuresRaw = null) {
+      const recups = getRecuperationsMap();
+      const courant = getRecuperationPourDate(isoStr);
+      if (!courant) return;
+
+      let val = nouvellesHeuresRaw;
+      if (val === null) {
+        const saisie = prompt(
+          `Nombre d'heures de récupération (${courant.type === "acquise" ? "acquise" : "prise"}) pour le ${isoStr} :`,
+          String(courant.heures)
+        );
+        if (saisie === null) return;
+        val = saisie;
+      }
+      const parsed = Number.parseFloat(String(val).replace(",", "."));
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        alert("Veuillez saisir un nombre d'heures valide (≥ 0).");
+        return;
+      }
+      recups[isoStr] = { type: courant.type, heures: round2(parsed) };
+      rendreCalendrierAstreintes();
+      rendreResumeRecupGlobalEtMois();
+    }
+
+    function supprimerRecuperationDate(isoStr) {
+      const recups = getRecuperationsMap();
+      delete recups[isoStr];
+      rendreCalendrierAstreintes();
+      rendreResumeRecupGlobalEtMois();
+    }
+
+    function rendreResumeRecupGlobalEtMois() {
+      rendreBilanFeriesRecup();
+      const recups = getRecuperationsMap();
+      const dates = Object.keys(recups).sort();
+
+      let totalAcquises = 0;
+      let totalPrises = 0;
+      let moisAcquises = 0;
+      let moisPrises = 0;
+
+      const prefixMoisCal = `${calAstYear}-${String(calAstMonth + 1).padStart(2, "0")}`;
+      const entriesMoisCal = [];
+
+      dates.forEach((iso) => {
+        const item = getRecuperationPourDate(iso);
+        if (!item) return;
+        if (item.type === "acquise") {
+          totalAcquises += item.heures;
+          if (iso.startsWith(prefixMoisCal)) moisAcquises += item.heures;
+        } else if (item.type === "prise") {
+          totalPrises += item.heures;
+          if (iso.startsWith(prefixMoisCal)) moisPrises += item.heures;
+        }
+        if (iso.startsWith(prefixMoisCal)) {
+          entriesMoisCal.push({ iso, ...item });
+        }
+      });
+
+      totalAcquises = round2(totalAcquises);
+      totalPrises = round2(totalPrises);
+      moisAcquises = round2(moisAcquises);
+      moisPrises = round2(moisPrises);
+      const soldeGlobal = round2(totalAcquises - totalPrises);
+
+      const pillGlobal = document.getElementById("recupSoldeGlobalPill");
+      if (pillGlobal) {
+        pillGlobal.className = soldeGlobal >= 0 ? "ref-pill active" : "ref-pill inactive";
+        pillGlobal.textContent = `Récup. solde : ${soldeGlobal >= 0 ? "+" : ""}${fmt(soldeGlobal)} h (+${fmt(totalAcquises)} h / −${fmt(totalPrises)} h)`;
+      }
+
+      const badgeMois = document.getElementById("recupMoisBadge");
+      if (badgeMois) {
+        badgeMois.textContent = `${prefixMoisCal} : +${fmt(moisAcquises)} h / −${fmt(moisPrises)} h`;
+      }
+
+      const listeBox = document.getElementById("recupListeMois");
+      if (!listeBox) return;
+
+      if (!entriesMoisCal.length) {
+        listeBox.innerHTML = `<span class="small">Aucune récupération enregistrée sur ${prefixMoisCal}.</span>`;
+        return;
+      }
+
+      listeBox.innerHTML = "";
+      entriesMoisCal.forEach((entry) => {
+        const row = document.createElement("div");
+        row.className = "astreinte-item-card";
+        row.style.padding = "6px 9px";
+
+        const isAcq = entry.type === "acquise";
+        const tagHtml = isAcq
+          ? `<span class="cal-recup-tag acquise">+ Acquise</span>`
+          : `<span class="cal-recup-tag prise">− Prise</span>`;
+
+        const left = document.createElement("div");
+        left.style.display = "flex";
+        left.style.alignItems = "center";
+        left.style.gap = "8px";
+        left.innerHTML = `<strong style="font-size:12px;">${entry.iso}</strong> ${tagHtml}`;
+
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.alignItems = "center";
+        right.style.gap = "6px";
+
+        const inpH = document.createElement("input");
+        inpH.type = "number";
+        inpH.step = "0.25";
+        inpH.min = "0";
+        inpH.value = entry.heures;
+        inpH.style.width = "72px";
+        inpH.style.padding = "3px 6px";
+        inpH.style.fontSize = "12px";
+        inpH.title = "Modifier le nombre d'heures de récupération pour cette date";
+        inpH.onchange = () => modifierHeuresRecuperationDate(entry.iso, inpH.value);
+
+        const unitSpan = document.createElement("span");
+        unitSpan.className = "small";
+        unitSpan.textContent = "h";
+
+        const btnSup = document.createElement("button");
+        btnSup.type = "button";
+        btnSup.className = "del-btn";
+        btnSup.style.padding = "2px 7px";
+        btnSup.textContent = "×";
+        btnSup.title = "Supprimer cette récupération";
+        btnSup.onclick = () => supprimerRecuperationDate(entry.iso);
+
+        right.appendChild(inpH);
+        right.appendChild(unitSpan);
+        right.appendChild(btnSup);
+        row.appendChild(left);
+        row.appendChild(right);
+        listeBox.appendChild(row);
+      });
     }
 
     function changerMoisCalendrierAstreinte(delta) {
@@ -4015,6 +4524,7 @@
         calAstYear += 1;
       }
       rendreCalendrierAstreintes();
+      rendreResumeRecupGlobalEtMois();
     }
 
     function chargerDatesAstreintesPourMoisPaie(moisPaie, naviguerCalendrier = false) {
@@ -4036,6 +4546,7 @@
 
       rendreCalendrierAstreintes();
       majCalculAstreinteSelectionnee();
+      rendreResumeRecupGlobalEtMois();
     }
 
     function effacerSelectionCalendrier() {
@@ -4058,7 +4569,7 @@
         return { heures: 0, lignesDetail: [], resumeCourt: "" };
       }
 
-      const { hSem, hFerie, hWe, hWeComplet } = getReglesAstreinteRef();
+      const { hSem, hFerie, hWe, hWeComplet } = getReglesCalendrier();
       const setDates = new Set(sorted);
       const consumed = new Set();
       const lignesDetail = [];
@@ -4098,7 +4609,6 @@
         const ferie = estJourFerie(iso);
 
         if (dow >= 0 && dow <= 3) {
-          // Lundi à Jeudi
           if (ferie) {
             const hJourFerie = round2(hSem + hFerie);
             totalHeures += hJourFerie;
@@ -4108,7 +4618,6 @@
             lignesDetail.push(`${nomJ} ${iso} (Semaine) : ${hSem} h`);
           }
         } else if (dow === 4) {
-          // Vendredi seul (sans Sam-Dim cochés)
           if (ferie) {
             const hJourFerie = round2(hSem + hFerie);
             totalHeures += hJourFerie;
@@ -4118,7 +4627,6 @@
             lignesDetail.push(`${nomJ} ${iso} (Vendredi seul — cochez Sam & Dim pour le forfait ${hWeComplet} h) : ${hSem} h`);
           }
         } else {
-          // Samedi ou Dimanche isolé
           totalHeures += hWe;
           lignesDetail.push(`${nomJ} ${iso} (Jour WE — cochez Ven à Dim pour ${hWeComplet} h) : ${hWe} h`);
         }
@@ -4197,6 +4705,7 @@
     }
 
     function rendreResumeGlobalAstreintes() {
+      rendreBilanFeriesRecup();
       const pill = document.getElementById("astreintesGlobalStatusPill");
       const bar = document.getElementById("astreintesResumeGlobalBar");
       if (!pill || !bar) return;
@@ -4231,8 +4740,6 @@
       }
 
       const moisActif = document.getElementById("astreinteMoisPaie")?.value || "";
-
-      // On masque les mois conformes ("ok") pour ne mettre en évidence que les écarts (et les astreintes à venir non encore facturées)
       const visibles = syntheses.filter((s) => s.statut === "erreur" || (s.statut === "avenir" && (s.nbDates > 0 || s.totalCal > 0)));
 
       const chipsHtml = visibles.map((s) => {
@@ -4288,7 +4795,6 @@
       const suiv = moisSuivant(calIsoMois);
       if (suiv) moisSet.add(suiv);
 
-      // Ajouter aussi le mois suivant du dernier bulletin enregistré pour permettre de rattacher un bulletin à venir
       const moisBulletins = (Array.isArray(docJson.mois) ? docJson.mois : [])
         .map((m) => String(m?.mois || "").trim())
         .filter((m) => /^\d{4}-\d{2}$/.test(m))
@@ -4333,7 +4839,7 @@
 
       if (!dates.length) {
         inpHeures.value = 0;
-        detailBox.innerHTML = "Sélectionnez un ou plusieurs jours sur le calendrier à gauche.";
+        detailBox.innerHTML = "Sélectionnez un ou plusieurs jours d'astreinte sur le calendrier à gauche.";
         return;
       }
 
@@ -4344,7 +4850,6 @@
         ${res.lignesDetail.map((l) => `• ${l}`).join("<br/>")}
       `;
 
-      // Ne suggérer le mois du dernier jour sélectionné que si l'utilisateur n'a pas explicitement choisi un mois de paie
       const sel = document.getElementById("astreinteMoisPaie");
       if (sel && !astreinteMoisPaieVerrouille) {
         const dernierJour = dates[dates.length - 1];
@@ -4380,7 +4885,7 @@
           rendreComparaisonAstreintesMois();
           rendreResumeGlobalAstreintes();
         } else {
-          alert("Veuillez d'abord sélectionner au moins un jour sur le calendrier.");
+          alert("Veuillez d'abord sélectionner au moins un jour d'astreinte sur le calendrier.");
         }
         return;
       }
@@ -4391,7 +4896,6 @@
       const libelle = (libelleInput?.value || "").trim()
         || (existantsMois.length === 1 && existantsMois[0].libelle ? existantsMois[0].libelle : `Astreintes ${moisPaie} (${res.resumeCourt})`);
 
-      // Remplacer les astreintes du mois de paie par la sélection mise à jour (ajouts + retraits de dates)
       docJson.astreintes = docJson.astreintes.filter((a) => a.moisPaie !== moisPaie);
       docJson.astreintes.push({
         id: "ast_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5),
@@ -4535,13 +5039,14 @@
       const titre = document.getElementById("calTitreMois");
       if (!grid || !titre) return;
 
+      majInterfaceModeCalendrier();
+
       const nomsMois = [
         "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
         "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
       ];
       titre.textContent = `${nomsMois[calAstMonth]} ${calAstYear}`;
 
-      // Map des dates déjà enregistrées dans docJson.astreintes
       const savedDatesMap = new Map();
       (Array.isArray(docJson.astreintes) ? docJson.astreintes : []).forEach((a) => {
         (a.dates || []).forEach((d) => savedDatesMap.set(d, a.moisPaie));
@@ -4565,12 +5070,15 @@
         grid.appendChild(empty);
       }
 
+      const { hSem, hFerie, hWe } = getReglesCalendrier();
+
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = `${calAstYear}-${String(calAstMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const dow = getDayOfWeekMon0(iso);
         const ferie = estJourFerie(iso);
         const isSelected = calSelectedDates.has(iso);
         const savedMois = savedDatesMap.get(iso);
+        const recup = getRecuperationPourDate(iso);
 
         const cell = document.createElement("div");
         cell.className = "cal-day";
@@ -4578,8 +5086,8 @@
         if (ferie) cell.classList.add("ferie");
         if (isSelected) cell.classList.add("selected");
         if (savedMois) cell.classList.add("saved-astreinte");
+        if (recup) cell.classList.add(recup.type === "acquise" ? "recup-acquise" : "recup-prise");
 
-        const { hSem, hFerie, hWe } = getReglesAstreinteRef();
         let hintHrs = "";
         if (dow <= 3) {
           hintHrs = ferie ? `${round2(hSem + hFerie)}h (${hSem}+${hFerie})` : `${hSem}h`;
@@ -4592,38 +5100,514 @@
         cell.title = [
           iso,
           ferie ? `Jour férié : ${ferie}` : null,
-          savedMois ? `Déjà enregistrée (paie ${savedMois})` : null,
-          "Clic gauche : sélectionner · Clic droit : basculer jour férié"
+          savedMois ? `Astreinte enregistrée (paie ${savedMois})` : null,
+          recup ? `Récupération ${recup.type} : ${fmt(recup.heures)} h` : null,
+          calActiveMode === "ferie" ? "Clic : basculer jour férié" :
+          calActiveMode === "astreinte" ? "Clic : sélectionner/désélectionner astreinte" :
+          calActiveMode === "recup" ? "Clic : cycle Récup. acquise → Récup. prise → Désélection" :
+          "Activez un bouton Férié, Astreinte ou Récupération pour éditer"
         ].filter(Boolean).join(" — ");
 
-        cell.innerHTML = `
-          <div class="cal-day-top">
-            <span>${day}</span>
-            ${ferie ? `<span class="cal-ferie-tag" title="${ferie}">Férié</span>` : (savedMois ? `<span class="small" style="font-size:9.5px;">✓</span>` : "")}
-          </div>
-          <div class="cal-day-hrs">${hintHrs}</div>
+        const topDiv = document.createElement("div");
+        topDiv.className = "cal-day-top";
+        topDiv.innerHTML = `
+          <span>${day}</span>
+          ${ferie ? `<span class="cal-ferie-tag" title="${ferie}">Férié</span>` : (savedMois ? `<span class="small" style="font-size:9.5px;">✓</span>` : "")}
         `;
+        cell.appendChild(topDiv);
+
+        if (recup) {
+          const recTag = document.createElement("span");
+          recTag.className = `cal-recup-tag ${recup.type}`;
+          recTag.textContent = `${recup.type === "acquise" ? "+" : "−"}${fmt(recup.heures)}h réc.`;
+          recTag.title = "Cliquer pour modifier manuellement le nombre d'heures de récupération de cette date";
+          recTag.onclick = (e) => {
+            e.stopPropagation();
+            modifierHeuresRecuperationDate(iso);
+          };
+          cell.appendChild(recTag);
+        }
+
+        const hrsDiv = document.createElement("div");
+        hrsDiv.className = "cal-day-hrs";
+        hrsDiv.textContent = hintHrs;
+        cell.appendChild(hrsDiv);
 
         cell.onclick = () => {
-          if (calModeFerie) {
+          if (calActiveMode === "ferie") {
             toggleJourFerie(iso);
             return;
           }
-          if (calSelectedDates.has(iso)) {
-            calSelectedDates.delete(iso);
-          } else {
-            calSelectedDates.add(iso);
+          if (calActiveMode === "astreinte") {
+            if (calSelectedDates.has(iso)) {
+              calSelectedDates.delete(iso);
+            } else {
+              calSelectedDates.add(iso);
+            }
+            rendreCalendrierAstreintes();
+            majCalculAstreinteSelectionnee();
+            return;
           }
-          rendreCalendrierAstreintes();
-          majCalculAstreinteSelectionnee();
-        };
-
-        cell.oncontextmenu = (e) => {
-          e.preventDefault();
-          toggleJourFerie(iso);
+          if (calActiveMode === "recup") {
+            cyclerRecuperationDate(iso);
+            return;
+          }
         };
 
         grid.appendChild(cell);
+      }
+    }
+
+    /* --- BILAN : ASTREINTES EN JOUR FÉRIÉ & RÉCUPÉRATIONS (cumuls + graphiques) --- */
+    const BILAN_COL = {
+      semaine: "#f59e0b", we: "#8b5cf6", normal: "#3b82f6", total: "#ef4444",
+      acqHors: "#10b981", acqFerie: "#047857", prisHors: "#fb923c", prisFerie: "#c2410c", solde: "#6366f1"
+    };
+    const BILAN_JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+    let bilanAnneeFiltre = "ALL";
+
+    const bilanEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    const bilanFmtH = (v) => num(v).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+    const bilanFmtDate = (iso) => String(iso).split("-").reverse().join("/");
+    const bilanSigne = (v) => (v > 0 ? "+" : "") + fmt(v);
+
+    function basculerBilanFeries() {
+      const body = document.getElementById("bilanFeriesBody");
+      const btn = document.getElementById("btnToggleBilanFeries");
+      if (!body) return;
+      body.classList.toggle("hidden");
+      if (btn) btn.textContent = body.classList.contains("hidden") ? "Afficher" : "Masquer";
+    }
+
+    function changerAnneeBilanFeries() {
+      const sel = document.getElementById("bilanFeriesAnnee");
+      bilanAnneeFiltre = sel ? sel.value : "ALL";
+      rendreBilanFeriesRecup();
+    }
+
+    /* Ventile les heures d'une astreinte jour par jour avec les mêmes règles que calculerHeuresPourDatesAstreinte */
+    function detaillerHeuresAstreinteParJour(datesArray) {
+      const sorted = [...new Set(datesArray)].sort();
+      const { hSem, hFerie, hWe } = getReglesCalendrier();
+      const setDates = new Set(sorted);
+      const consumed = new Set();
+      const res = [];
+      const push = (iso, base, majorable) => {
+        const ferie = estJourFerie(iso);
+        const maj = (ferie && majorable) ? hFerie : 0;
+        res.push({ iso, dow: getDayOfWeekMon0(iso), ferie, base: round2(base), maj: round2(maj), heures: round2(base + maj) });
+      };
+      // Week-ends complets Ven + Sam + Dim : Ven = hSem (+ majoration si férié), Sam/Dim = hWe
+      for (const iso of sorted) {
+        if (consumed.has(iso)) continue;
+        if (getDayOfWeekMon0(iso) === 4) {
+          const sam = addDaysIso(iso, 1);
+          const dim = addDaysIso(iso, 2);
+          if (setDates.has(sam) && setDates.has(dim)) {
+            consumed.add(iso); consumed.add(sam); consumed.add(dim);
+            push(iso, hSem, true);
+            push(sam, hWe, false);
+            push(dim, hWe, false);
+          }
+        }
+      }
+      for (const iso of sorted) {
+        if (consumed.has(iso)) continue;
+        consumed.add(iso);
+        const dow = getDayOfWeekMon0(iso);
+        if (dow <= 4) push(iso, hSem, true);
+        else push(iso, hWe, false);
+      }
+      return res.sort((a, b) => a.iso.localeCompare(b.iso));
+    }
+
+    function collecterBilanAstreintesRecups() {
+      const jours = [];
+      (Array.isArray(docJson.astreintes) ? docJson.astreintes : []).forEach((a) => {
+        const dates = Array.isArray(a.dates) ? a.dates : [];
+        const moisPaie = String(a.moisPaie || "").trim() || (dates[0] ? String(dates[0]).slice(0, 7) : "");
+        detaillerHeuresAstreinteParJour(dates).forEach((j) => jours.push({ ...j, moisPaie }));
+      });
+      const recups = [];
+      const map = getRecuperationsMap();
+      Object.keys(map).sort().forEach((iso) => {
+        const it = getRecuperationPourDate(iso);
+        if (it) recups.push({ iso, type: it.type, heures: it.heures, ferie: estJourFerie(iso) });
+      });
+      return { jours, recups };
+    }
+
+    function bilanPlageMois(debut, fin) {
+      const out = [];
+      if (!debut || !fin) return out;
+      let y = Number.parseInt(debut.slice(0, 4), 10);
+      let m = Number.parseInt(debut.slice(5, 7), 10);
+      const yF = Number.parseInt(fin.slice(0, 4), 10);
+      const mF = Number.parseInt(fin.slice(5, 7), 10);
+      let garde = 0;
+      while ((y < yF || (y === yF && m <= mF)) && garde++ < 600) {
+        out.push(`${y}-${String(m).padStart(2, "0")}`);
+        m++;
+        if (m > 12) { m = 1; y++; }
+      }
+      return out;
+    }
+
+    function bilanMessageVide(el, msg) {
+      el.innerHTML = `<p class="small" style="padding:22px 0; text-align:center;">${msg}</p>`;
+    }
+
+    /* Graphique en barres (empilées par barre, plusieurs barres par mois) + courbe optionnelle */
+    function bilanSvgBarres(containerId, labels, slots, line, msgVide) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (!labels.length) { bilanMessageVide(el, msgVide || "Aucune donnée à afficher."); return; }
+
+      const W = 580, H = 230, padL = 50, padR = 16, padT = 16, padB = 34, fs = 10;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sums = slots.flatMap((s) => s.bars.map((b) => b.segs.reduce((a, x) => a + x.val, 0)));
+      const lineVals = line ? line.values : [];
+      const maxV = Math.max(...sums, ...lineVals, 1);
+      const minV = Math.min(0, ...lineVals);
+      const span = (maxV - minV) || 1;
+      const yPos = (v) => padT + plotH - ((v - minV) / span) * plotH;
+
+      let grid = "";
+      for (let t = 0; t <= 4; t++) {
+        const val = minV + (span * t) / 4;
+        const y = yPos(val);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-card)" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${bilanFmtH(val)} h</text>`;
+      }
+      if (minV < 0) {
+        grid += `<line x1="${padL}" y1="${yPos(0)}" x2="${W - padR}" y2="${yPos(0)}" stroke="var(--text-muted)" stroke-width="1.2" />`;
+      }
+
+      const slotW = plotW / labels.length;
+      const nb = Math.max(...slots.map((s) => s.bars.length), 1);
+      const barW = Math.min(30, (slotW * 0.8 - (nb - 1) * 3) / nb);
+      const totW = nb * barW + (nb - 1) * 3;
+      const stepX = Math.max(1, Math.ceil(labels.length / 8));
+      let bars = "", pts = [];
+
+      labels.forEach((lbl, i) => {
+        const cx = padL + slotW * (i + 0.5);
+        bars += `<g class="chart-bar-slot" data-idx="${i}"><rect class="slot-bg" x="${(padL + slotW * i).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" />`;
+        slots[i].bars.forEach((b, bi) => {
+          const x = cx - totW / 2 + bi * (barW + 3);
+          let cum = 0;
+          b.segs.forEach((seg) => {
+            if (seg.val <= 0) return;
+            const yT = yPos(cum + seg.val), yB = yPos(cum);
+            bars += `<rect x="${x.toFixed(1)}" y="${yT.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, yB - yT).toFixed(1)}" fill="${seg.color}" rx="1.5" />`;
+            cum += seg.val;
+          });
+        });
+        bars += `</g>`;
+        if (i % stepX === 0 || i === labels.length - 1) {
+          bars += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${lbl}</text>`;
+        }
+        if (line) pts.push(`${cx.toFixed(1)},${yPos(line.values[i]).toFixed(1)}`);
+      });
+
+      let lineHtml = "";
+      if (line) {
+        if (pts.length > 1) lineHtml += `<polyline fill="none" stroke="${line.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${pts.join(" ")}" pointer-events="none" />`;
+        pts.forEach((p) => {
+          const [px, py] = p.split(",");
+          lineHtml += `<circle cx="${px}" cy="${py}" r="3.6" fill="${line.color}" stroke="var(--bg-card)" stroke-width="1.5" pointer-events="none" />`;
+        });
+      }
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}${lineHtml}</svg>`;
+      el.querySelectorAll(".chart-bar-slot").forEach((grp) => {
+        const i = Number.parseInt(grp.dataset.idx, 10);
+        grp.addEventListener("mouseenter", (evt) => afficherTooltipGraphique(evt, labels[i], slots[i].rows));
+        grp.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
+        grp.addEventListener("mouseleave", () => masquerTooltipGraphique());
+      });
+    }
+
+    /* Courbes en heures */
+    function bilanSvgLignes(containerId, labels, series, msgVide) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (!labels.length) { bilanMessageVide(el, msgVide || "Aucune donnée à afficher."); return; }
+
+      const W = 580, H = 230, padL = 50, padR = 16, padT = 16, padB = 34, fs = 10;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxV = Math.max(...series.flatMap((s) => s.values), 1);
+      const yPos = (v) => padT + plotH - (v / maxV) * plotH;
+      const xPos = (i) => labels.length === 1 ? padL + plotW / 2 : padL + (i / (labels.length - 1)) * plotW;
+
+      let grid = "";
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxV * t) / 4;
+        const y = yPos(val);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-card)" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${bilanFmtH(val)} h</text>`;
+      }
+      const stepX = Math.max(1, Math.ceil(labels.length / 8));
+      let xl = "";
+      labels.forEach((lbl, i) => {
+        if (i % stepX === 0 || i === labels.length - 1) xl += `<text x="${xPos(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${lbl}</text>`;
+      });
+
+      let lines = "";
+      series.forEach((s) => {
+        const pts = s.values.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+        if (s.values.length > 1) lines += `<polyline fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />`;
+        s.values.forEach((v, i) => {
+          lines += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.6" fill="${s.color}" stroke="var(--bg-card)" stroke-width="1.5" />`;
+        });
+      });
+
+      const slotW = labels.length === 1 ? plotW : plotW / (labels.length - 1);
+      let hover = "";
+      labels.forEach((lbl, i) => {
+        const cx = xPos(i);
+        const x0 = labels.length === 1 ? padL : Math.max(padL, cx - slotW / 2);
+        const x1 = labels.length === 1 ? padL + plotW : Math.min(padL + plotW, cx + slotW / 2);
+        hover += `<rect class="chart-hover-zone" data-idx="${i}" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(4, x1 - x0).toFixed(1)}" height="${plotH}" fill="transparent" />`;
+      });
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${xl}${lines}${hover}</svg>`;
+      el.querySelectorAll(".chart-hover-zone").forEach((z) => {
+        const i = Number.parseInt(z.dataset.idx, 10);
+        z.addEventListener("mouseenter", (evt) => afficherTooltipGraphique(evt, labels[i], series.map((s) => ({ color: s.color, label: s.name, value: `${fmt(s.values[i])} h` }))));
+        z.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
+        z.addEventListener("mouseleave", () => masquerTooltipGraphique());
+      });
+    }
+
+    /* Anneau + légende */
+    function bilanSvgDonut(containerId, segs, centreTitre, msgVide) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const total = segs.reduce((a, s) => a + s.val, 0);
+      if (total <= 0) { bilanMessageVide(el, msgVide || "Aucune heure d'astreinte à afficher."); return; }
+
+      const W = 580, H = 230, cx = 125, cy = 115, r = 72, sw = 30;
+      const C = 2 * Math.PI * r;
+      let off = 0, arcs = "";
+      segs.forEach((s, i) => {
+        if (s.val <= 0) return;
+        const len = (s.val / total) * C;
+        arcs += `<circle class="bilan-arc" data-idx="${i}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer;" />`;
+        off += len;
+      });
+      let legend = "";
+      segs.forEach((s, i) => {
+        const y = 62 + i * 46;
+        const p = total > 0 ? (s.val / total) * 100 : 0;
+        legend += `<rect x="262" y="${y - 11}" width="12" height="12" rx="2" fill="${s.color}" />`;
+        legend += `<text x="282" y="${y}" font-size="12" font-weight="700" fill="var(--text-main)">${s.name}</text>`;
+        legend += `<text x="282" y="${y + 17}" font-size="11.5" fill="var(--text-muted)">${bilanFmtH(s.val)} h · ${p.toFixed(1).replace(".", ",")} %${s.sub ? " · " + s.sub : ""}</text>`;
+      });
+      const centre = `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="20" font-weight="800" fill="var(--text-main)">${bilanFmtH(total)} h</text>` +
+        `<text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">${centreTitre}</text>`;
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${arcs}${centre}${legend}</svg>`;
+      el.querySelectorAll(".bilan-arc").forEach((a) => {
+        const s = segs[Number.parseInt(a.dataset.idx, 10)];
+        a.addEventListener("mouseenter", (evt) => afficherTooltipGraphique(evt, s.name, [
+          { color: s.color, label: "Heures", value: `${fmt(s.val)} h` },
+          { label: "Part du total", value: `${((s.val / total) * 100).toFixed(1).replace(".", ",")} %` }
+        ]));
+        a.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
+        a.addEventListener("mouseleave", () => masquerTooltipGraphique());
+      });
+    }
+
+    function rendreBilanFeriesRecup() {
+      const kpiEl = document.getElementById("bilanFeriesKpis");
+      if (!kpiEl) return;
+      const { jours: joursAll, recups: recupsAll } = collecterBilanAstreintesRecups();
+      const anneeJour = (j) => String(j.moisPaie || j.iso).slice(0, 4);
+
+      // Sélecteur de période
+      const annees = new Set();
+      joursAll.forEach((j) => annees.add(anneeJour(j)));
+      recupsAll.forEach((r) => annees.add(r.iso.slice(0, 4)));
+      const listeAnnees = [...annees].filter((a) => /^\d{4}$/.test(a)).sort();
+      if (bilanAnneeFiltre !== "ALL" && !listeAnnees.includes(bilanAnneeFiltre)) bilanAnneeFiltre = "ALL";
+      const sel = document.getElementById("bilanFeriesAnnee");
+      if (sel) {
+        sel.innerHTML = `<option value="ALL">Toutes les années</option>` + listeAnnees.map((a) => `<option value="${a}">${a}</option>`).join("");
+        sel.value = bilanAnneeFiltre;
+      }
+
+      const jours = bilanAnneeFiltre === "ALL" ? joursAll : joursAll.filter((j) => anneeJour(j) === bilanAnneeFiltre);
+      const recups = bilanAnneeFiltre === "ALL" ? recupsAll : recupsAll.filter((r) => r.iso.startsWith(bilanAnneeFiltre));
+
+      // --- Cumuls astreintes ---
+      const somme = (arr, k) => round2(arr.reduce((a, x) => a + x[k], 0));
+      const ferieJ = jours.filter((j) => j.ferie);
+      const fSem = ferieJ.filter((j) => j.dow <= 4);
+      const fWe = ferieJ.filter((j) => j.dow >= 5);
+      const hFerieSem = somme(fSem, "heures"), majSem = somme(fSem, "maj");
+      const hFerieWe = somme(fWe, "heures");
+      const hFerieTot = round2(hFerieSem + hFerieWe);
+      const hAstTot = somme(jours, "heures");
+      const hHorsFerie = round2(hAstTot - hFerieTot);
+      const partFerie = hAstTot > 0 ? (hFerieTot / hAstTot) * 100 : 0;
+
+      // --- Cumuls récupérations ---
+      const agg = { acq: { ferie: 0, hors: 0 }, pris: { ferie: 0, hors: 0 } };
+      recups.forEach((r) => {
+        const k = r.type === "prise" ? "pris" : "acq";
+        agg[k][r.ferie ? "ferie" : "hors"] += r.heures;
+      });
+      ["acq", "pris"].forEach((k) => { agg[k].ferie = round2(agg[k].ferie); agg[k].hors = round2(agg[k].hors); });
+      const totAcq = round2(agg.acq.ferie + agg.acq.hors);
+      const totPris = round2(agg.pris.ferie + agg.pris.hors);
+      const solde = round2(totAcq - totPris);
+      const soldeFerie = round2(agg.acq.ferie - agg.pris.ferie);
+      const soldeHors = round2(agg.acq.hors - agg.pris.hors);
+      const nbRecupJ = recups.length;
+
+      kpiEl.innerHTML = `
+        <div class="kpi-card k-ferie-tot">
+          <span class="kpi-label">Astreintes en jour férié</span>
+          <span class="kpi-val">${fmt(hFerieTot)} h</span>
+          <span class="kpi-sub">${ferieJ.length} jour${ferieJ.length > 1 ? "s" : ""} férié${ferieJ.length > 1 ? "s" : ""} · ${partFerie.toFixed(1).replace(".", ",")} % des ${fmt(hAstTot)} h d'astreinte</span>
+        </div>
+        <div class="kpi-card k-ferie-sem">
+          <span class="kpi-label">Férié en semaine (lun–ven)</span>
+          <span class="kpi-val">${fmt(hFerieSem)} h</span>
+          <span class="kpi-sub">${fSem.length} jour${fSem.length > 1 ? "s" : ""} · dont ${fmt(majSem)} h de majoration férié</span>
+        </div>
+        <div class="kpi-card k-ferie-we">
+          <span class="kpi-label">Férié en week-end (sam–dim)</span>
+          <span class="kpi-val">${fmt(hFerieWe)} h</span>
+          <span class="kpi-sub">${fWe.length} jour${fWe.length > 1 ? "s" : ""}</span>
+        </div>
+        <div class="kpi-card k-recup-acq">
+          <span class="kpi-label">Récupération acquise</span>
+          <span class="kpi-val">${fmt(totAcq)} h</span>
+          <span class="kpi-sub">Hors férié : <strong>${fmt(agg.acq.hors)} h</strong> · Férié : <strong>${fmt(agg.acq.ferie)} h</strong></span>
+        </div>
+        <div class="kpi-card k-recup-pris">
+          <span class="kpi-label">Récupération prise</span>
+          <span class="kpi-val">${fmt(totPris)} h</span>
+          <span class="kpi-sub">Hors férié : <strong>${fmt(agg.pris.hors)} h</strong> · Férié : <strong>${fmt(agg.pris.ferie)} h</strong></span>
+        </div>
+        <div class="kpi-card k-recup-solde">
+          <span class="kpi-label">Solde de récupération</span>
+          <span class="kpi-val ${solde < 0 ? "bilan-neg" : ""}">${bilanSigne(solde)} h</span>
+          <span class="kpi-sub">Hors férié : ${bilanSigne(soldeHors)} h · Férié : ${bilanSigne(soldeFerie)} h</span>
+        </div>
+      `;
+
+      // --- Graphique A : férié par mois de paie (barres empilées) ---
+      const moisAst = [...new Set(jours.map((j) => j.moisPaie).filter(Boolean))].sort();
+      const slotsA = moisAst.map((m) => {
+        const dm = jours.filter((j) => j.moisPaie === m);
+        const sem = somme(dm.filter((j) => j.ferie && j.dow <= 4), "heures");
+        const we = somme(dm.filter((j) => j.ferie && j.dow >= 5), "heures");
+        const nbF = dm.filter((j) => j.ferie).length;
+        return {
+          bars: [{ segs: [{ color: BILAN_COL.semaine, val: sem }, { color: BILAN_COL.we, val: we }] }],
+          rows: [
+            { color: BILAN_COL.semaine, label: "Férié en semaine", value: `${fmt(sem)} h` },
+            { color: BILAN_COL.we, label: "Férié en week-end", value: `${fmt(we)} h` },
+            { label: "Total férié", value: `${fmt(sem + we)} h (${nbF} j)` },
+            { label: "Astreinte du mois (tous jours)", value: `${fmt(somme(dm, "heures"))} h` }
+          ]
+        };
+      });
+      bilanSvgBarres("chartBilanFeriesMois", moisAst, slotsA, null, "Aucune astreinte enregistrée sur cette période.");
+
+      // --- Graphique B : cumul dans le temps ---
+      let cS = 0, cW = 0;
+      const serS = [], serW = [], serT = [];
+      moisAst.forEach((m) => {
+        const dm = jours.filter((j) => j.moisPaie === m && j.ferie);
+        cS = round2(cS + somme(dm.filter((j) => j.dow <= 4), "heures"));
+        cW = round2(cW + somme(dm.filter((j) => j.dow >= 5), "heures"));
+        serS.push(cS); serW.push(cW); serT.push(round2(cS + cW));
+      });
+      bilanSvgLignes("chartBilanFeriesCumul", moisAst, [
+        { name: "Cumul férié semaine", color: BILAN_COL.semaine, values: serS },
+        { name: "Cumul férié week-end", color: BILAN_COL.we, values: serW },
+        { name: "Cumul total férié", color: BILAN_COL.total, values: serT }
+      ], "Aucune astreinte enregistrée sur cette période.");
+
+      // --- Graphique C : anneau ---
+      bilanSvgDonut("chartBilanFeriesDonut", [
+        { name: "Hors jour férié", color: BILAN_COL.normal, val: Math.max(0, hHorsFerie) },
+        { name: "Férié en semaine", color: BILAN_COL.semaine, val: hFerieSem, sub: `${fSem.length} j` },
+        { name: "Férié en week-end", color: BILAN_COL.we, val: hFerieWe, sub: `${fWe.length} j` }
+      ], "d'astreinte");
+
+      // --- Graphique D : récupérations par mois ---
+      const moisRecup = [...new Set(recups.map((r) => r.iso.slice(0, 7)))].sort();
+      const plage = moisRecup.length ? bilanPlageMois(moisRecup[0], moisRecup[moisRecup.length - 1]) : [];
+      let cumul = 0;
+      const soldeCumul = [];
+      const slotsD = plage.map((m) => {
+        const rm = recups.filter((r) => r.iso.startsWith(m));
+        const h = (type, ferie) => round2(rm.filter((r) => r.type === type && !!r.ferie === ferie).reduce((a, r) => a + r.heures, 0));
+        const aH = h("acquise", false), aF = h("acquise", true), pH = h("prise", false), pF = h("prise", true);
+        cumul = round2(cumul + aH + aF - pH - pF);
+        soldeCumul.push(cumul);
+        return {
+          bars: [
+            { segs: [{ color: BILAN_COL.acqHors, val: aH }, { color: BILAN_COL.acqFerie, val: aF }] },
+            { segs: [{ color: BILAN_COL.prisHors, val: pH }, { color: BILAN_COL.prisFerie, val: pF }] }
+          ],
+          rows: [
+            { color: BILAN_COL.acqHors, label: "Acquises hors férié", value: `${fmt(aH)} h` },
+            { color: BILAN_COL.acqFerie, label: "Acquises férié", value: `${fmt(aF)} h` },
+            { color: BILAN_COL.prisHors, label: "Prises hors férié", value: `${fmt(pH)} h` },
+            { color: BILAN_COL.prisFerie, label: "Prises férié", value: `${fmt(pF)} h` },
+            { color: BILAN_COL.solde, label: "Solde cumulé", value: `${bilanSigne(cumul)} h` }
+          ]
+        };
+      });
+      bilanSvgBarres("chartBilanRecups", plage, slotsD, plage.length ? { name: "Solde cumulé", color: BILAN_COL.solde, values: soldeCumul } : null,
+        "Aucune récupération saisie. Utilisez le mode « Récupération » du calendrier.");
+
+      // --- Tableau récupérations ---
+      const tabRec = document.getElementById("bilanRecupTable");
+      if (tabRec) {
+        const cell = (v) => `<td style="text-align:right;">${fmt(v)} h</td>`;
+        const cellS = (v) => `<td style="text-align:right;" class="${v < 0 ? "bilan-neg" : (v > 0 ? "bilan-pos" : "")}">${bilanSigne(v)} h</td>`;
+        tabRec.innerHTML = `
+          <table class="bilan-table">
+            <thead><tr><th>Type de jour</th><th style="text-align:right;">Acquises</th><th style="text-align:right;">Prises</th><th style="text-align:right;">Solde</th></tr></thead>
+            <tbody>
+              <tr><td><span class="bilan-tag" style="background:#64748b;">Hors jour férié</span></td>${cell(agg.acq.hors)}${cell(agg.pris.hors)}${cellS(soldeHors)}</tr>
+              <tr><td><span class="bilan-tag" style="background:#d97706;">Jour férié</span></td>${cell(agg.acq.ferie)}${cell(agg.pris.ferie)}${cellS(soldeFerie)}</tr>
+              <tr style="font-weight:800;"><td>Total (${nbRecupJ} jour${nbRecupJ > 1 ? "s" : ""})</td>${cell(totAcq)}${cell(totPris)}${cellS(solde)}</tr>
+            </tbody>
+          </table>`;
+      }
+
+      // --- Tableau détail jours fériés d'astreinte ---
+      const tabDet = document.getElementById("bilanFeriesDetail");
+      if (tabDet) {
+        if (!ferieJ.length) {
+          tabDet.innerHTML = `<p class="small" style="padding:16px 0; text-align:center;">Aucune astreinte sur jour férié pour cette période.</p>`;
+        } else {
+          const lignes = [...ferieJ].sort((a, b) => a.iso.localeCompare(b.iso)).map((j) => {
+            const estWe = j.dow >= 5;
+            return `<tr>
+              <td>${bilanFmtDate(j.iso)}</td>
+              <td>${BILAN_JOURS[j.dow]}</td>
+              <td>${bilanEsc(j.ferie)}</td>
+              <td><span class="bilan-tag" style="background:${estWe ? BILAN_COL.we : BILAN_COL.semaine};">${estWe ? "Week-end" : "Semaine"}</span></td>
+              <td>${bilanEsc(j.moisPaie)}</td>
+              <td style="text-align:right;"><strong>${fmt(j.heures)} h</strong>${j.maj > 0 ? ` <span class="small">(dont +${fmt(j.maj)} maj.)</span>` : ""}</td>
+            </tr>`;
+          }).join("");
+          tabDet.innerHTML = `
+            <table class="bilan-table">
+              <thead><tr><th>Date</th><th>Jour</th><th>Jour férié</th><th>Type</th><th>Mois paie</th><th style="text-align:right;">Heures</th></tr></thead>
+              <tbody>${lignes}</tbody>
+              <tfoot><tr style="font-weight:800;"><td colspan="5">Total</td><td style="text-align:right;">${fmt(hFerieTot)} h</td></tr></tfoot>
+            </table>`;
+        }
       }
     }
 
@@ -4638,6 +5622,7 @@
       }
       rendreComparaisonAstreintesMois();
       rendreResumeGlobalAstreintes();
+      rendreResumeRecupGlobalEtMois();
       rendreAnalytics();
       rendreTableau();
     }
