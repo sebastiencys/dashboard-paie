@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Paie — Bilan Fériés & Récupérations</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="appHeaderHost"></div>
+
+  <!-- BILAN : ASTREINTES EN JOUR FÉRIÉ & RÉCUPÉRATIONS -->
+  <div class="card" id="panelBilanFeries">
+    <div class="analytics-header">
+      <div>
+        <h2 style="margin:0;">Bilan : Astreintes en jours fériés & Récupérations</h2>
+        <p class="small" style="margin:2px 0 0;">Cumul des heures d'astreinte effectuées sur jours fériés (semaine / week-end) et des heures de récupération acquises et prises (jours fériés / hors jours fériés).</p>
+      </div>
+    </div>
+
+    <div id="bilanFeriesBody">
+      <div class="bilan-note">
+        <strong>Mode de calcul :</strong> les heures d'astreinte sont ventilées <em>jour par jour</em> avec les règles de vos paramètres calendrier
+        (semaine&nbsp;: h/jour + majoration férié ; week-end&nbsp;: h/jour). <strong>Férié en semaine</strong> = lundi à vendredi, <strong>férié en week-end</strong> = samedi ou dimanche.
+        Pour les récupérations, un jour est classé « férié » quand la <em>date de la récupération</em> est un jour férié (légal ou personnalisé dans le calendrier).
+        Les récupérations se saisissent dans le calendrier (bouton <strong>Récupération</strong>). La période filtre les astreintes selon leur mois de paie et les récupérations selon leur date.
+      </div>
+
+      <div class="kpi-grid" id="bilanFeriesKpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3><span>A. Heures d'astreinte en jour férié par mois de paie</span></h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>Férié en semaine</span>
+            <span><i class="legend-dot" style="background:#8b5cf6;"></i>Férié en week-end</span>
+          </div>
+          <div class="svg-wrap" id="chartBilanFeriesMois"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3><span>B. Cumul des heures d'astreinte fériées dans le temps</span></h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>Cumul férié semaine</span>
+            <span><i class="legend-dot" style="background:#8b5cf6;"></i>Cumul férié week-end</span>
+            <span><i class="legend-dot" style="background:#ef4444;"></i>Cumul total férié</span>
+          </div>
+          <div class="svg-wrap" id="chartBilanFeriesCumul"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3><span>C. Part des jours fériés dans les heures d'astreinte</span></h3>
+          <div class="svg-wrap" id="chartBilanFeriesDonut"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3><span>D. Récupérations par mois : acquises, prises & solde cumulé</span></h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#10b981;"></i>Acquises hors férié</span>
+            <span><i class="legend-dot" style="background:#047857;"></i>Acquises férié</span>
+            <span><i class="legend-dot" style="background:#fb923c;"></i>Prises hors férié</span>
+            <span><i class="legend-dot" style="background:#c2410c;"></i>Prises férié</span>
+            <span><i class="legend-dot" style="background:#6366f1;"></i>Solde cumulé</span>
+          </div>
+          <div class="svg-wrap" id="chartBilanRecups"></div>
+        </div>
+      </div>
+
+      <div class="charts-grid" style="margin-bottom:0;">
+        <div class="chart-box">
+          <h3><span>Récupérations : acquises / prises selon férié ou non</span></h3>
+          <div class="table-wrap" id="bilanRecupTable"></div>
+        </div>
+        <div class="chart-box">
+          <h3><span>Détail des jours fériés d'astreinte</span></h3>
+          <div class="table-wrap bilan-scroll" id="bilanFeriesDetail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOOLTIP FLOTTANT INTERACTIF POUR LES GRAPHIQUES -->
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+
+  <script src="./js/core.js"></script>
+  <script src="./js/analytics.js"></script>
+  <script>
+    window.rendreVueSpecifique = function () {
+      rendreBilanFeriesRecup();
+    };
+    initialiserApplication("bilan");
+  </script>
+</body>
+</html>

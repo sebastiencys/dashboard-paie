@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Paie — Analyse & Graphiques</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="appHeaderHost"></div>
+
+  <!-- ANALYSE & GRAPHIQUES -->
+  <div class="card" id="panelAnalytics">
+    <div class="analytics-header">
+      <div>
+        <h2 style="margin:0;">Analyse & Graphiques</h2>
+        <p class="small" style="margin:2px 0 0;">Vue synthétique, évolution mensuelle, décomposition Brut → Net payé, pression fiscale/sociale et cumuls annuels.</p>
+      </div>
+    </div>
+
+    <div id="analyticsBody">
+      <div class="kpi-grid" id="analyticsKpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3>
+            <span>1. Évolution mensuelle : Brut, Net social & Net payé</span>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('evolution')" title="Agrandir ce graphique">🔍 Agrandir</button>
+          </h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#f97316;"></i>Coût salarial</span>
+            <span><i class="legend-dot" style="background:#3b82f6;"></i>Salaire Brut</span>
+            <span><i class="legend-dot" style="background:#8b5cf6;"></i>Net social</span>
+            <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
+          </div>
+          <div class="svg-wrap" id="chartEvolutionSalaires"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>
+            <span>2. Décomposition mensuelle du Salaire Brut</span>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('decomposition')" title="Agrandir ce graphique">🔍 Agrandir</button>
+          </h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>PAS (Impôt)</span>
+            <span><i class="legend-dot" style="background:#06b6d4;"></i>Tickets rest.</span>
+            <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations sal.</span>
+          </div>
+          <div class="svg-wrap" id="chartDecompositionBrut"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>
+            <span>3. Taux effectifs : Cotisations salariales & PAS (%)</span>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('taux')" title="Agrandir ce graphique">🔍 Agrandir</button>
+          </h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations / Brut (%)</span>
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>PAS / Net imposable (%)</span>
+            <span><i class="legend-dot" style="background:#6366f1;"></i>Taux global de retenue (%)</span>
+          </div>
+          <div class="svg-wrap" id="chartTauxEffectifs"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>
+            <span>4. Répartition des cotisations salariales par section</span>
+            <div style="display:inline-flex; align-items:center; gap:6px; margin-left:auto;">
+              <select id="filtreMoisCotisChart" onchange="rendreChartCotisationsSections(); rendreContenuModalGraphique();" style="font-size:12px; padding:3px 7px;">
+                <option value="ALL">Cumul période sélectionnée</option>
+              </select>
+              <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('sections')" title="Agrandir ce graphique">🔍 Agrandir</button>
+            </div>
+          </h3>
+          <div class="svg-wrap" id="chartCotisationsSections"></div>
+        </div>
+      </div>
+
+      <div class="annual-summary-wrap">
+        <h3>Récapitulatif & Cumuls annuels (Heures, Plafond/Base SS, Coût employeur & Fiscalité)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Année</th>
+                <th>Mois</th>
+                <th>H. trav.</th>
+                <th>H. payées</th>
+                <th>Cumul Plafond SS (€)</th>
+                <th>Cumul Base SS (€)</th>
+                <th>Cumul Brut (€)</th>
+                <th>Cumul Cotis. pat. (€)</th>
+                <th>Cumul Coût sal. (€)</th>
+                <th>Cumul Cotis. sal. (€)</th>
+                <th>Cumul Net social (€)</th>
+                <th>Cumul Net imp. (€)</th>
+                <th>Cumul PAS (€)</th>
+                <th>Cumul Tickets (€)</th>
+                <th>Cumul Net payé (€)</th>
+                <th>Moy. Net / mois</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAnnuel"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOOLTIP FLOTTANT INTERACTIF POUR LES GRAPHIQUES -->
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+
+  <!-- MODALE D'AGRANDISSEMENT DES GRAPHIQUES KPI -->
+  <div id="chartModalOverlay" class="chart-modal-overlay hidden" onclick="if(event.target===this) fermerModalGraphique()">
+    <div class="chart-modal-content">
+      <div class="chart-modal-header">
+        <h3 id="chartModalTitle">Graphique détaillé</h3>
+        <button type="button" class="ghost" onclick="fermerModalGraphique()">Fermer (Échap) ✕</button>
+      </div>
+      <div id="chartModalLegend" class="chart-legend"></div>
+      <div class="svg-wrap" id="chartModalBody"></div>
+    </div>
+  </div>
+
+  <script src="./js/core.js"></script>
+  <script src="./js/analytics.js"></script>
+  <script>
+    window.rendreVueSpecifique = function () {
+      rendreAnalytics();
+    };
+    initialiserApplication("analytics");
+  </script>
+</body>
+</html>

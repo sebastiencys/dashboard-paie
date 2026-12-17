@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Paie — Liste des mois & Références</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="appHeaderHost"></div>
+
+  <!-- RÉFÉRENTIEL (REPLIÉ PAR DÉFAUT) -->
+  <div class="card hidden" id="panelRef">
+    <div class="panel-header">
+      <h2 style="margin:0;">Références de base</h2>
+      <button type="button" class="ghost" onclick="fermerPanneau('panelRef')">Fermer ✕</button>
+    </div>
+    <div class="grid">
+      <label>Heures référence<input id="ref_nbHeures" type="number" step="0.01" /></label>
+      <label>Plafond SS référence (€)<input id="ref_plafondSS" type="number" step="0.01" placeholder="3925.00" title="Plafond mensuel de la Sécurité sociale (PMSS) utilisé par défaut pour chaque mois" /></label>
+      <label>Ticket restau salarié (€/ticket)<input id="ref_ticketsRestaurantSalarial" type="number" step="0.01" title="Part salariale par titre restaurant déduite entre Net social et Net avant impôt" /></label>
+      <label>Taux PAS / net imposable (%)<input id="ref_tauxPasPct" type="number" step="0.01" /></label>
+    </div>
+
+    <div class="sous-box">
+      <h3>Taux horaires de référence (libellé + taux €/h)</h3>
+      <div id="refTauxContainer"></div>
+      <div class="bar" style="margin-top:8px;">
+        <button type="button" class="ghost" onclick="ajouterTauxRef()">+ Ajouter un taux horaire</button>
+      </div>
+    </div>
+
+    <div class="sous-box">
+      <h3>Eléments de revenu brut de référence (libellé + montant €)</h3>
+      <div id="refLignesContainer"></div>
+      <div class="bar" style="margin-top:8px;">
+        <button type="button" class="ghost" onclick="ajouterLigneRef()">+ Ajouter une ligne de brut</button>
+        <span id="refLignesTotal" class="small"></span>
+      </div>
+    </div>
+
+    <div class="sous-box">
+      <h3>Grille des cotisations salariales de référence</h3>
+      <p class="small" style="margin-bottom:8px;">
+        • <code>Base = min(Assiette, Plafond) − Plancher</code> (minimum 0), avec <code>Assiette = 98,25 % × Brut + Part patronale mutuelle/prévoyance CSG</code> si <strong>CSG</strong> est cochée.<br />
+        • <strong>Part patronale CSG</strong> : inclut la part patronale dans la base CSG · <strong>Part patronale Imposable</strong> : inclut la part patronale dans le <em>Net imposable</em> · <strong>CSG non déductible</strong> : ligne CSG/CRDS non déductible.<br />
+        • Vous pouvez <strong>agréger</strong> plusieurs lignes (ex. Tr 1 + Tr 2) sous un libellé commun : elles seront conservées séparément pour les calculs mais affichées sur une seule ligne de montant, dissociable à tout moment.
+      </p>
+      <div id="refCotisContainer"></div>
+      <div class="agg-toolbar">
+        <span class="small">Agrégation :</span>
+        <input type="text" id="refAggLibelle" placeholder="Libellé commun (ex. Complémentaire incapacité invalidité décès)" style="flex:1 1 260px;" />
+        <button type="button" class="secondary" onclick="agregerSelectionRef()">Agréger les lignes cochées</button>
+      </div>
+      <div class="bar" style="margin-top:8px;">
+        <button type="button" class="ghost" onclick="ajouterLigneCotisRef()">+ Ajouter une ligne de cotisation</button>
+      </div>
+    </div>
+
+    <div class="bar" style="margin-top:14px;">
+      <button type="button" onclick="enregistrerReference()">Enregistrer la référence dans le JSON</button>
+      <span id="refResume" class="small"></span>
+    </div>
+  </div>
+
+  <!-- SAISIE / ESTIMATION D'UN MOIS (REPLIÉ PAR DÉFAUT) -->
+  <div class="card hidden" id="panelMois">
+    <div class="panel-header">
+      <h2 id="panelMoisTitre" style="margin:0;">Ajouter un mois</h2>
+      <button type="button" class="ghost" onclick="fermerPanneau('panelMois')">Fermer ✕</button>
+    </div>
+    <form id="moisForm">
+      <div class="grid">
+        <label>Mois (AAAA-MM)<input name="mois" required placeholder="AAAA-MM" /></label>
+        <label>Heures travaillées (h)<input name="heuresTravaillees" type="number" step="0.01" title="Heures effectivement travaillées (hors absence maladie)" /></label>
+        <label>Heures payées (h)<input name="heuresPayees" type="number" step="0.01" title="Heures rémunérées (incluant les heures d'absence maladie maintenues/payées)" /></label>
+        <label>Nb tickets restaurant<input name="nbTicketsRestaurant" type="number" step="1" min="0" value="0" title="Nombre de tickets restaurant du mois (multiplié par le taux de référence)" oninput="recalculerDepuisTicketsRestaurant()" /></label>
+        <label>Salaire Brut (€)<input name="brut" type="number" step="0.01" required oninput="recalculerCotisationsMoisDepuisBrut()" /></label>
+        <label>Plafond SS du mois (€)<input name="plafondSS" type="number" step="0.01" title="Plafond de la Sécurité sociale applicable au mois (proratisé si absence/entrée-sortie)" oninput="recalculerBaseSSDepuisBrutOuPlafond()" /></label>
+        <label>Base SS du mois (€)<input name="baseSS" type="number" step="0.01" title="Assiette plafonnée Sécurité sociale : min(Brut, Plafond SS), modifiable manuellement" /></label>
+        <label>Total Cotisations salariales (€)<input name="cotisations" type="number" step="0.01" required oninput="recalculerNetsDepuisCotisations()" /></label>
+        <label>Total Cotisations patronales (€)<input name="cotisationsPatronales" type="number" step="0.01" value="0" title="Total des cotisations patronales du mois (saisie directe depuis le bulletin)" oninput="recalculerCoutSalarial()" /></label>
+        <label>Coût salarial total (€)<input name="coutSalarial" type="number" step="0.01" readonly title="Salaire Brut + Total Cotisations patronales" /></label>
+        <label>Net social (€)<input name="netSocial" type="number" step="0.01" required oninput="recalculerDepuisNetSocial()" /></label>
+        <label>Net avant impôt (€)<input name="netAvantImpot" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
+        <label>Base IR PAS (€)<input name="netImposable" type="number" step="0.01" required oninput="calculerPasEtNetPaye()" /></label>
+        <label>Taux prélèvement à la source (%)<input name="tauxPasPct" type="number" step="0.01" title="Taux de prélèvement à la source du mois (%) — recalcule automatiquement Prélèvement à la source (€)" oninput="calculerPasDepuisTaux()" /></label>
+        <label>Prélèvement à la source (€)<input name="pas" type="number" step="0.01" required oninput="calculerTauxEtNetPayeDepuisPas()" /></label>
+        <label>Net payé (€)<input name="netPaye" type="number" step="0.01" required /></label>
+        <label>Part patronale mut./prév. CSG (€)<input name="partPatronaleMutuellePrevoyance" type="number" step="0.01" title="Part patronale prévoyance + mutuelle du mois ajoutée à 98,25 % du brut pour la base CSG" oninput="recalculerCotisationsMoisDepuisBrut(true)" /></label>
+      </div>
+      <div class="bar" style="margin-top:8px;">
+        <span id="moisTicketsRestoInfo" class="badge">Tickets rest. sal. : 0,00 €</span>
+        <span id="moisNetImpInfo" class="badge">Détail Net imposable : Net social 0,00 € + CSG non déductible 0,00 € + Part patronale santé 0,00 €</span>
+      </div>
+
+      <div class="sous-box">
+        <h3>Heures du mois par taux horaire</h3>
+        <div id="moisHeuresTauxContainer"></div>
+        <div id="moisHeuresPillsContainer" class="pills-wrap"></div>
+        <div class="bar" style="margin-top:8px;">
+          <button type="button" class="ghost" onclick="reinitialiserHeuresDepuisRef()">Réinitialiser heures depuis référence</button>
+        </div>
+      </div>
+
+      <div class="sous-box">
+        <h3>Détails du revenu brut du mois</h3>
+        <div id="moisLignesContainer"></div>
+        <div class="bar" style="margin-top:8px;">
+          <button type="button" class="ghost" onclick="ajouterLigneMois()">+ Ajouter une ligne de brut</button>
+          <button type="button" class="ghost" onclick="rechargerLignesDepuisRef()">Réinitialiser lignes depuis référence</button>
+        </div>
+      </div>
+
+      <div class="sous-box">
+        <h3>Détail des cotisations sociales du mois</h3>
+        <p class="small" style="margin-bottom:8px;">Modifier la base (€), le taux (%) ou directement le montant (€) d'une ligne met automatiquement à jour le total des cotisations, le Net social, le Net imposable et le Net payé. Cochez 2 lignes (ou plus) pour les <strong>agréger</strong> sous un libellé commun.</p>
+        <div id="moisCotisContainer"></div>
+        <div class="agg-toolbar">
+          <span class="small">Agrégation :</span>
+          <input type="text" id="moisAggLibelle" placeholder="Libellé commun (ex. Complémentaire incapacité invalidité décès)" style="flex:1 1 260px;" />
+          <button type="button" class="secondary" onclick="agregerSelectionMois()">Agréger les lignes cochées</button>
+        </div>
+        <div class="bar" style="margin-top:8px;">
+          <button type="button" class="ghost" onclick="ajouterLigneCotisMois()">+ Ajouter une ligne de cotisation</button>
+          <button type="button" class="ghost" onclick="rechargerCotisDepuisRef()">Recalculer toutes les lignes depuis la référence</button>
+          <span id="moisCotisTotalBadge" class="badge">Total cotis. : 0,00 €</span>
+        </div>
+      </div>
+
+      <div class="bar" style="margin-top:14px;">
+        <button type="button" class="ghost" onclick="calculerMoisDepuisComposantes()">Estimer auto tout le mois</button>
+        <button type="submit">Enregistrer le mois</button>
+        <button type="button" class="ghost" onclick="fermerPanneau('panelMois')">Annuler</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- TABLEAU DE BORD -->
+  <div class="card">
+    <div class="analytics-header">
+      <div>
+        <h2 style="margin:0;">Tableau de bord — Suivi mensuel</h2>
+        <p class="small" style="margin:4px 0 0;">
+          Net imposable exact : <code>Net social + CSG/CRDS non déductible + Part patronale complémentaire santé</code>.
+        </p>
+      </div>
+      <div class="bar">
+        <button type="button" onclick="basculerPanneau('panelMois', true)">+ Ajouter un mois</button>
+        <button type="button" class="secondary" id="btnToggleRef" onclick="basculerPanneau('panelRef')">Références</button>
+        <label style="flex-direction:row; align-items:center; gap:6px;">
+          Tolérance (%):
+          <input type="number" id="tolerancePct" step="0.1" value="1.0" style="width:70px" onchange="rendrePageCourante()" />
+        </label>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mois</th>
+            <th>H. trav. / payées</th>
+            <th>Plafond / Base SS (€)</th>
+            <th>Tickets rest.</th>
+            <th>Détail heures / taux</th>
+            <th>Lignes brut (€)</th>
+            <th>Brut (€)</th>
+            <th>Cotis. pat. (€)</th>
+            <th>Coût sal. (€)</th>
+            <th>Cotis. sal. (€)</th>
+            <th>Taux cotis. eff.</th>
+            <th>Net social (€)</th>
+            <th>Net imp. (€)</th>
+            <th>Net av. imp. (€)</th>
+            <th>PAS (€)</th>
+            <th>Net payé (€)</th>
+            <th>Comparaison référence</th>
+            <th style="text-align:center;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="./js/core.js"></script>
+  <script src="./js/mois.js"></script>
+  <script>
+    window.rendreVueSpecifique = function () {
+      remplirChampsReference();
+      rendreTableau();
+    };
+    initialiserApplication("index").then(() => {
+      reinitialiserHeuresDepuisRef();
+      rechargerLignesDepuisRef();
+      rechargerCotisDepuisRef();
+    });
+  </script>
+</body>
+</html>
