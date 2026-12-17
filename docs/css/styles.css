@@ -395,6 +395,22 @@ body.dark .cal-off-tag {
   color: #fecdd3;
   border-color: #e11d48;
 }
+.cal-cp-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 2px;
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+body.dark .cal-cp-tag {
+  background: #0c4a6e;
+  color: #bae6fd;
+  border-color: #0284c7;
+}
 .cal-mode-group {
   display: inline-flex;
   flex-wrap: wrap;
@@ -436,6 +452,11 @@ body.dark .cal-off-tag {
   background: #e11d48 !important;
   color: #ffffff !important;
   border-color: #be123c !important;
+}
+.cal-mode-btn.active-cp {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border-color: #0369a1 !important;
 }
 .cal-config-panel {
   background: var(--bg-card);

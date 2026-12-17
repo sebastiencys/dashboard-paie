@@ -84,9 +84,6 @@ function preparerNouveauMois() {
   }
 
   f.elements.nbTicketsRestaurant.value = 0;
-  if (f.elements.joursCongesPayes) {
-    f.elements.joursCongesPayes.value = 0;
-  }
   if (f.elements.nbTicketsRestaurantAttendus) {
     f.elements.nbTicketsRestaurantAttendus.value = "";
   }
@@ -124,10 +121,6 @@ function chargerMoisPourEdition(row) {
   });
   if (f.elements.nbTicketsRestaurant && (row.nbTicketsRestaurant === undefined || row.nbTicketsRestaurant === null)) {
     f.elements.nbTicketsRestaurant.value = 0;
-  }
-  if (f.elements.joursCongesPayes) {
-    f.elements.joursCongesPayes.value = (row.joursCongesPayes !== undefined && row.joursCongesPayes !== null && String(row.joursCongesPayes).trim() !== "")
-      ? num(row.joursCongesPayes) : 0;
   }
   if (f.elements.nbTicketsRestaurantAttendus) {
     f.elements.nbTicketsRestaurantAttendus.value = (row.nbTicketsRestaurantAttendus !== undefined && row.nbTicketsRestaurantAttendus !== null && String(row.nbTicketsRestaurantAttendus).trim() !== "")
@@ -210,22 +203,22 @@ function majBadgeTicketsRestoMois() {
   const taux = m ? m.ticketsRestaurantSalarial : 0;
   const mt = calculerMontantTicketsRestoMois(nb, taux, true);
   const hList = lireHeuresMoisDepuisConteneur();
-  const { heuresTravaillees: hTravForm, heuresBase: hBaseForm, heuresMaladie: hMalForm } = calculerHeuresTravailleesEtPayees(hList, getHeuresBaseDepuisFormulaire(0));
-  const { joursOuvres, joursOffMois, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(
+  const { heuresTravaillees: hTravForm, heuresBase: hBaseForm, heuresMaladie: hMalForm, heuresEntreeSortie: hEsForm } = calculerHeuresTravailleesEtPayees(hList, getHeuresBaseDepuisFormulaire(0));
+  const { joursOuvres, joursOffMois, joursMaladie, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(
     f.elements.mois?.value,
     {
       joursPresence: f.elements.joursPresence?.value,
       heuresTravaillees: hTravForm,
       heuresBase: hBaseForm,
       heuresMaladie: hMalForm,
-      joursCongesPayes: f.elements.joursCongesPayes?.value,
+      heuresEntreeSortie: hEsForm,
       nbTicketsRestaurantAttendus: f.elements.nbTicketsRestaurantAttendus?.value
     }
   );
   const ecart = round2(nb - ticketsAttendusExact);
   const modeTxt = isManualAttendus
     ? "Attendus (manuel)"
-    : `Théorique (${joursOuvres} j ouvrés${joursOffMois > 0 ? ` − ${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? ` − ${joursCongesPayes} j CP` : ""})`;
+    : `Théorique (${joursOuvres} j ouvrés${joursMaladie > 0 ? ` − ${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? ` − ${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? ` − ${joursCongesPayes} j CP` : ""})`;
   badge.textContent = `Tickets rest. sal. : ${fmt(mt)} € (${nb} × ${fmt(taux)} €) · ${modeTxt} : ${fmt(ticketsAttendusExact)} (écart : ${ecart >= 0 ? "+" : ""}${fmt(ecart)})`;
 }
 
@@ -1564,7 +1557,7 @@ function rendreTableau() {
     const isExpanded = expandedMoisSet.has(moisKey);
 
     const hList = normaliserHeuresParTaux(row.heuresParTaux, m ? m.tauxHoraires : [], num(row.nbHeures) || (m ? m.nbHeures : 0));
-    const { heuresTravaillees: hTravDed, heuresPayees: hPayDed, heuresBase: hBaseDed, heuresMaladie: hMalDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
+    const { heuresTravaillees: hTravDed, heuresPayees: hPayDed, heuresBase: hBaseDed, heuresMaladie: hMalDed, heuresEntreeSortie: hEsDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
     const heuresTravaillees = (row.heuresTravaillees !== undefined && row.heuresTravaillees !== null) ? num(row.heuresTravaillees) : hTravDed;
     const heuresPayees = (row.heuresPayees !== undefined && row.heuresPayees !== null) ? num(row.heuresPayees) : hPayDed;
     const detailHeuresTxt = hList.filter((x) => num(x.heures) !== 0).map((x) => `${x.libelle}: ${x.heures}h`).join(" · ") || "—";
@@ -1600,12 +1593,12 @@ function rendreTableau() {
       m ? m.ticketsRestaurantSalarial : 0,
       hasExplicitTickets
     );
-    const { joursOuvres, joursOffMois, ratioPresence, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(moisKey, {
+    const { joursOuvres, joursOffMois, joursMaladie, ratioPresence, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(moisKey, {
       joursPresence: row.joursPresence,
       heuresTravaillees,
       heuresBase: hBaseDed,
       heuresMaladie: hMalDed,
-      joursCongesPayes: row.joursCongesPayes,
+      heuresEntreeSortie: hEsDed,
       nbTicketsRestaurantAttendus: row.nbTicketsRestaurantAttendus
     });
     const ecartTicketsMois = round2(nbTicketsMois - ticketsAttendusExact);
@@ -1620,7 +1613,7 @@ function rendreTableau() {
     const ticketsClasse = Math.abs(ecartTicketsMois) >= 1 ? "diff" : "ok";
     const modeAttendusTxt = isManualAttendus
       ? "Attendus (manuel)"
-      : `Attendus (${joursOuvres} j ouvrés hors fériés${joursOffMois > 0 ? `, −${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? `, −${joursCongesPayes} j CP` : ""}${ratioPresence < 1 ? `, prorata ${(ratioPresence * 100).toFixed(1)}%` : ""})`;
+      : `Attendus (${joursOuvres} j ouvrés hors fériés${joursMaladie > 0 ? `, −${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? `, −${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? `, −${joursCongesPayes} j CP` : ""}${ratioPresence < 1 ? `, prorata ${(ratioPresence * 100).toFixed(1)}%` : ""})`;
     const ticketsTitle = [
       `Délivrés : ${nbTicketsMois} (${fmt(montantTicketsMois)} €)`,
       `${modeAttendusTxt} : ${fmt(ticketsAttendusExact)}`,
@@ -1785,7 +1778,6 @@ document.getElementById("moisForm").addEventListener("submit", (e) => {
   const heuresList = lireHeuresMoisDepuisConteneur();
   const brutVal = num(fd.get("brut"));
   const nbTicketsVal = num(fd.get("nbTicketsRestaurant"));
-  const joursCongesVal = numNullable(fd.get("joursCongesPayes"));
   const nbTicketsAttendusVal = numNullable(fd.get("nbTicketsRestaurantAttendus"));
   const nbHeuresVal = heuresList.length > 0 ? num(heuresList[0].heures) : getHeuresBaseDepuisFormulaire(0);
   const { heuresTravaillees: hTravCalc, heuresPayees: hPayCalc } = calculerHeuresTravailleesEtPayees(heuresList, nbHeuresVal);
@@ -1806,7 +1798,6 @@ document.getElementById("moisForm").addEventListener("submit", (e) => {
     ...(joursPresenceVal !== null ? { joursPresence: round2(joursPresenceVal) } : {}),
     baseSS: baseSSVal,
     nbTicketsRestaurant: nbTicketsVal,
-    ...(joursCongesVal !== null && joursCongesVal > 0 ? { joursCongesPayes: round2(joursCongesVal) } : {}),
     ...(nbTicketsAttendusVal !== null ? { nbTicketsRestaurantAttendus: round2(nbTicketsAttendusVal) } : {}),
     partPatronaleMutuellePrevoyance: getPartPatCsgMois(brutVal, lignesCotis, true),
     heuresParTaux: heuresList,

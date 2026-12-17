@@ -32,6 +32,7 @@ function creerDocJsonVide() {
     astreintes: [],
     joursFeriesCustom: {},
     joursOff: {},
+    joursCongesPayes: {},
     recuperations: {}
   };
 }
@@ -63,7 +64,8 @@ function chargerDepuisStorage() {
         mois: Array.isArray(parsed.mois) ? parsed.mois : [],
         astreintes: Array.isArray(parsed.astreintes) ? parsed.astreintes : [],
         joursFeriesCustom: parsed.joursFeriesCustom || {},
-        joursOff: normaliserJoursOffMap(parsed.joursOff),
+        joursOff: normaliserDatesMap(parsed.joursOff),
+        joursCongesPayes: normaliserDatesMap(parsed.joursCongesPayes),
         recuperations: parsed.recuperations || {}
       };
       return true;
@@ -623,7 +625,13 @@ function calculerHeuresTravailleesEtPayees(hList, fallbackHeures = 0) {
   }
   const heuresPayees = round2(heuresBase + heuresAbsenceEntreeSortie);
   const heuresTravaillees = round2(heuresPayees + heuresAbsenceMaladie);
-  return { heuresTravaillees, heuresPayees, heuresMaladie: round2(heuresAbsenceMaladie), heuresBase: round2(heuresBase) };
+  return {
+    heuresTravaillees,
+    heuresPayees,
+    heuresMaladie: round2(heuresAbsenceMaladie),
+    heuresEntreeSortie: round2(heuresAbsenceEntreeSortie),
+    heuresBase: round2(heuresBase)
+  };
 }
 
 function deduirePlafondSSDepuisLignes(lignesCotis, brut = null) {
@@ -882,7 +890,7 @@ function estJourFerie(isoStr) {
   return getJoursFeriesFranceMap(annee).get(isoStr) || null;
 }
 
-function normaliserJoursOffMap(raw) {
+function normaliserDatesMap(raw) {
   const out = {};
   if (Array.isArray(raw)) {
     raw.forEach((d) => {
@@ -899,7 +907,7 @@ function normaliserJoursOffMap(raw) {
 
 function getJoursOffMap() {
   if (!docJson.joursOff || typeof docJson.joursOff !== "object" || Array.isArray(docJson.joursOff)) {
-    docJson.joursOff = normaliserJoursOffMap(docJson.joursOff);
+    docJson.joursOff = normaliserDatesMap(docJson.joursOff);
   }
   return docJson.joursOff;
 }
@@ -916,6 +924,31 @@ function getNbJoursOffDansMois(aaaaMm) {
   let count = 0;
   Object.keys(map).forEach((iso) => {
     if (map[iso] && iso.startsWith(prefix) && getDayOfWeekMon0(iso) <= 4 && !estJourFerie(iso)) {
+      count += 1;
+    }
+  });
+  return count;
+}
+
+function getJoursCongesPayesMap() {
+  if (!docJson.joursCongesPayes || typeof docJson.joursCongesPayes !== "object" || Array.isArray(docJson.joursCongesPayes)) {
+    docJson.joursCongesPayes = normaliserDatesMap(docJson.joursCongesPayes);
+  }
+  return docJson.joursCongesPayes;
+}
+
+function estJourCongePaye(isoStr) {
+  return Boolean(getJoursCongesPayesMap()[isoStr]);
+}
+
+function getNbJoursCongesPayesDansMois(aaaaMm) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(aaaaMm || "").trim());
+  if (!match) return 0;
+  const prefix = `${match[1]}-${match[2]}-`;
+  const map = getJoursCongesPayesMap();
+  let count = 0;
+  Object.keys(map).forEach((iso) => {
+    if (map[iso] && iso.startsWith(prefix) && getDayOfWeekMon0(iso) <= 4 && !estJourFerie(iso) && !estJourOff(iso)) {
       count += 1;
     }
   });
@@ -1167,7 +1200,8 @@ function appliquerDonneesJson(parsed, fileName = "") {
     mois: Array.isArray(parsed?.mois) ? parsed.mois : (Array.isArray(parsed) ? parsed : []),
     astreintes: Array.isArray(parsed?.astreintes) ? parsed.astreintes : [],
     joursFeriesCustom: parsed?.joursFeriesCustom && typeof parsed.joursFeriesCustom === "object" ? parsed.joursFeriesCustom : {},
-    joursOff: normaliserJoursOffMap(parsed?.joursOff),
+    joursOff: normaliserDatesMap(parsed?.joursOff),
+    joursCongesPayes: normaliserDatesMap(parsed?.joursCongesPayes),
     recuperations: parsed?.recuperations && typeof parsed.recuperations === "object" && !Array.isArray(parsed.recuperations) ? parsed.recuperations : {}
   };
 
@@ -1237,22 +1271,20 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
   const joursOuvres = getJoursOuvresDansMois(aaaaMm);
   const joursMois = getJoursDansMois(aaaaMm);
   const joursOffMois = getNbJoursOffDansMois(aaaaMm);
+  const cp = getNbJoursCongesPayesDansMois(aaaaMm);
+  const hJour = getReglesCalendrier().hRecupJour || 7;
   const isObj = opts && typeof opts === "object";
   const jp = numNullable(isObj ? opts.joursPresence : opts);
-  const hBase = isObj ? num(opts.heuresBase) : 0;
   const hTrav = isObj ? numNullable(opts.heuresTravaillees) : null;
   const hMaladie = isObj ? num(opts.heuresMaladie) : 0;
-  const cp = isObj ? Math.max(0, num(opts.joursCongesPayes)) : 0;
+  const hEntreeSortie = isObj ? num(opts.heuresEntreeSortie) : 0;
   const manuelAttendus = isObj ? numNullable(opts.nbTicketsRestaurantAttendus) : null;
+
+  const joursMaladie = hMaladie < 0 ? round2(Math.abs(hMaladie) / hJour) : 0;
 
   let ratioPresence = 1;
   if (jp !== null) {
     ratioPresence = Math.max(0, Math.min(joursMois, jp)) / joursMois;
-    if (hBase > 0 && hMaladie < 0) {
-      ratioPresence *= Math.max(0, 1 + hMaladie / hBase);
-    }
-  } else if (hBase > 0 && hTrav !== null) {
-    ratioPresence = Math.max(0, Math.min(1, hTrav / hBase));
   }
 
   if (manuelAttendus !== null) {
@@ -1260,6 +1292,7 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
       joursOuvres,
       joursMois,
       joursOffMois,
+      joursMaladie,
       ratioPresence,
       joursCongesPayes: cp,
       isManualAttendus: true,
@@ -1267,11 +1300,21 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
     };
   }
 
-  const ticketsAttendusExact = round2(Math.max(0, joursOuvres * ratioPresence - joursOffMois - cp));
+  let joursBaseTravailles = joursOuvres;
+  if (jp !== null) {
+    joursBaseTravailles = Math.max(0, joursOuvres * ratioPresence - joursMaladie);
+  } else if (hEntreeSortie < 0 && hTrav !== null) {
+    joursBaseTravailles = Math.min(joursOuvres, Math.max(0, round2(hTrav / hJour)));
+  } else {
+    joursBaseTravailles = Math.max(0, joursOuvres - joursMaladie);
+  }
+
+  const ticketsAttendusExact = round2(Math.max(0, joursBaseTravailles - joursOffMois - cp));
   return {
     joursOuvres,
     joursMois,
     joursOffMois,
+    joursMaladie,
     ratioPresence,
     joursCongesPayes: cp,
     isManualAttendus: false,

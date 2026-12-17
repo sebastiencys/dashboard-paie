@@ -66,12 +66,14 @@ function majInterfaceModeCalendrier() {
   const btnAst = document.getElementById("btnModeAstreinte");
   const btnRecup = document.getElementById("btnModeRecup");
   const btnOff = document.getElementById("btnModeOff");
+  const btnCp = document.getElementById("btnModeCp");
   const banner = document.getElementById("calModeHelperBanner");
 
   if (btnFerie) btnFerie.className = "cal-mode-btn" + (calActiveMode === "ferie" ? " active-ferie" : "");
   if (btnAst) btnAst.className = "cal-mode-btn" + (calActiveMode === "astreinte" ? " active-astreinte" : "");
   if (btnRecup) btnRecup.className = "cal-mode-btn" + (calActiveMode === "recup" ? " active-recup" : "");
   if (btnOff) btnOff.className = "cal-mode-btn" + (calActiveMode === "off" ? " active-off" : "");
+  if (btnCp) btnCp.className = "cal-mode-btn" + (calActiveMode === "cp" ? " active-cp" : "");
 
   if (!banner) return;
   if (calActiveMode === "ferie") {
@@ -83,8 +85,10 @@ function majInterfaceModeCalendrier() {
     banner.innerHTML = `🔄 <strong>Mode Récupération actif</strong> (${fmt(hDef)} h/j) : 1<sup>er</sup> clic = <strong>Récup. acquise (+${fmt(hDef)} h)</strong> · 2<sup>e</sup> clic = <strong>Récup. prise (−${fmt(hDef)} h)</strong> · 3<sup>e</sup> clic = <strong>Désélectionner</strong>. Recliquez sur <strong>Récupération</strong> pour quitter.`;
   } else if (calActiveMode === "off") {
     banner.innerHTML = `🚫 <strong>Mode Jour off actif</strong> : cliquez sur un jour pour l'ajouter ou le retirer des <em>Jours off</em> (sans ticket restaurant). Recliquez sur <strong>Jour off</strong> pour quitter ce mode.`;
+  } else if (calActiveMode === "cp") {
+    banner.innerHTML = `🏖️ <strong>Mode Congés payés actif</strong> : cliquez sur un jour pour l'ajouter ou le retirer des <em>Congés payés</em> (sans ticket restaurant). Recliquez sur <strong>Congés payés</strong> pour quitter ce mode.`;
   } else {
-    banner.innerHTML = `Aucun mode d'édition actif — cliquez sur <strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong> ou <strong>Jour off</strong> ci-dessus pour interagir avec les dates.`;
+    banner.innerHTML = `Aucun mode d'édition actif — cliquez sur <strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>, <strong>Jour off</strong> ou <strong>Congés payés</strong> ci-dessus pour interagir avec les dates.`;
   }
 }
 
@@ -126,6 +130,16 @@ function toggleJourFerie(isoStr) {
 
 function toggleJourOff(isoStr) {
   const map = getJoursOffMap();
+  if (map[isoStr]) {
+    delete map[isoStr];
+  } else {
+    map[isoStr] = true;
+  }
+  rendreCalendrierAstreintes();
+}
+
+function toggleJourCongePaye(isoStr) {
+  const map = getJoursCongesPayesMap();
   if (map[isoStr]) {
     delete map[isoStr];
   } else {
@@ -832,6 +846,7 @@ function rendreCalendrierAstreintes() {
     const savedAstLabel = savedDayLabelsMap.get(iso) || "";
     const recup = getRecuperationPourDate(iso);
     const isOff = estJourOff(iso);
+    const isCp = estJourCongePaye(iso);
 
     const cell = document.createElement("div");
     cell.className = "cal-day";
@@ -854,13 +869,15 @@ function rendreCalendrierAstreintes() {
       iso,
       ferie ? `Jour férié : ${ferie}` : null,
       isOff ? "Jour off (sans ticket restaurant)" : null,
+      isCp ? "Congé payé (sans ticket restaurant)" : null,
       savedMois ? `Astreinte enregistrée (paie ${savedMois})${savedAstLabel ? ` : ${savedAstLabel}` : ""}` : null,
       recup ? `Récupération ${recup.type} : ${fmt(recup.heures)} h${recup.libelle ? ` (${recup.libelle})` : ""}` : null,
       calActiveMode === "ferie" ? "Clic : basculer jour férié" :
       calActiveMode === "astreinte" ? "Clic : sélectionner/désélectionner astreinte" :
       calActiveMode === "recup" ? "Clic : cycle Récup. acquise → Récup. prise → Désélection" :
       calActiveMode === "off" ? "Clic : ajouter/retirer Jour off" :
-      "Activez un bouton Férié, Astreinte, Récupération ou Jour off pour éditer"
+      calActiveMode === "cp" ? "Clic : ajouter/retirer Congé payé" :
+      "Activez un bouton Férié, Astreinte, Récupération, Jour off ou Congés payés pour éditer"
     ].filter(Boolean).join(" — ");
 
     const topDiv = document.createElement("div");
@@ -895,6 +912,18 @@ function rendreCalendrierAstreintes() {
       cell.appendChild(offTag);
     }
 
+    if (isCp) {
+      const cpTag = document.createElement("span");
+      cpTag.className = "cal-cp-tag";
+      cpTag.textContent = "🏖️ CP";
+      cpTag.title = "Congé payé (sans ticket restaurant) — cliquer pour retirer";
+      cpTag.onclick = (e) => {
+        e.stopPropagation();
+        toggleJourCongePaye(iso);
+      };
+      cell.appendChild(cpTag);
+    }
+
     const hrsDiv = document.createElement("div");
     hrsDiv.className = "cal-day-hrs";
     hrsDiv.textContent = hintHrs;
@@ -921,6 +950,10 @@ function rendreCalendrierAstreintes() {
       }
       if (calActiveMode === "off") {
         toggleJourOff(iso);
+        return;
+      }
+      if (calActiveMode === "cp") {
+        toggleJourCongePaye(iso);
         return;
       }
     };

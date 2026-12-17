@@ -72,11 +72,12 @@
               <button type="button" class="cal-mode-btn" id="btnModeAstreinte" onclick="basculerModeCalendrier('astreinte')" title="Cliquer un jour sélectionne ou désélectionne une astreinte. Recliquer désactive le mode.">🟦 Astreinte</button>
               <button type="button" class="cal-mode-btn" id="btnModeRecup" onclick="basculerModeCalendrier('recup')" title="Cycle au clic : 1er clic = Récupération acquise (+h), 2e clic = Récupération prise (−h), 3e clic = Désélection. Recliquer désactive le mode.">🔄 Récupération</button>
               <button type="button" class="cal-mode-btn" id="btnModeOff" onclick="basculerModeCalendrier('off')" title="Cliquer un jour ajoute ou retire un Jour off (sans ticket restaurant). Recliquer désactive le mode.">🚫 Jour off</button>
+              <button type="button" class="cal-mode-btn" id="btnModeCp" onclick="basculerModeCalendrier('cp')" title="Cliquer un jour ajoute ou retire un jour de congé payé (sans ticket restaurant). Recliquer désactive le mode.">🏖️ Congés payés</button>
             </div>
           </div>
 
           <div id="calModeHelperBanner" class="small" style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:var(--bg-card); border:1px dashed var(--border-input);">
-            Sélectionnez un mode ci-dessus (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong> ou <strong>Jour off</strong>) pour modifier les jours du calendrier.
+            Sélectionnez un mode ci-dessus (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>, <strong>Jour off</strong> ou <strong>Congés payés</strong>) pour modifier les jours du calendrier.
           </div>
 
           <div class="cal-grid" id="calGridAstreintes"></div>
@@ -88,6 +89,7 @@
             <span style="color:#0d9488; font-weight:600;">🟢 Récup. acquise (+h)</span>
             <span style="color:#9333ea; font-weight:600;">🟣 Récup. prise (−h)</span>
             <span style="color:#e11d48; font-weight:600;">🚫 Jour off (sans TR)</span>
+            <span style="color:#0284c7; font-weight:600;">🏖️ Congé payé (sans TR)</span>
           </div>
         </div>
 
