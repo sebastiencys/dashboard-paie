@@ -1114,7 +1114,7 @@ function getHeuresAstreinteBulletinMois(moisPaie) {
   return {
     trouveBulletin: true,
     heuresBulletin,
-    libellesTrouves: lignesAst.map((h) => `${h.libelle} (${fmt(num(h.heures))} h)`)
+    libellesTrouves: lignesAst.map((h) => `${h.libelle} (${num(h.heures)} h)`)
   };
 }
 

@@ -28,7 +28,7 @@ function remplirChampsCalendrierConfig() {
   });
   const descAstEl = document.getElementById("astreintesReglesDesc");
   if (descAstEl) {
-    descAstEl.innerHTML = `Astreinte : <strong>${regles.hSem} h/j</strong> sem. (<strong>+${regles.hFerie} h</strong> férié, <strong>${regles.hWe} h/j</strong> WE) · Récupération par défaut : <strong>${regles.hRecupJour} h/j</strong>. Activez un bouton (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>) pour éditer les dates.`;
+    descAstEl.innerHTML = `Astreinte : <strong>${regles.hSem} h/j</strong> sem. (<strong>+${regles.hFerie} h</strong> férié, <strong>${regles.hWe} h/j</strong> WE) · Récupération par défaut : <strong>${regles.hRecupJour} h/j</strong>. Activez un bouton (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>, <strong>Jour off</strong>, <strong>Congés payés</strong>) pour éditer les dates.`;
   }
 }
 
@@ -250,15 +250,9 @@ function rendreResumeRecupGlobalEtMois() {
   moisPrises = round2(moisPrises);
   const soldeGlobal = round2(totalAcquises - totalPrises);
 
-  const pillGlobal = document.getElementById("recupSoldeGlobalPill");
-  if (pillGlobal) {
-    pillGlobal.className = soldeGlobal >= 0 ? "ref-pill active" : "ref-pill inactive";
-    pillGlobal.textContent = `Récup. solde : ${soldeGlobal >= 0 ? "+" : ""}${fmt(soldeGlobal)} h (+${fmt(totalAcquises)} h / −${fmt(totalPrises)} h)`;
-  }
-
   const badgeMois = document.getElementById("recupMoisBadge");
   if (badgeMois) {
-    badgeMois.textContent = `${prefixMoisCal} : +${fmt(moisAcquises)} h / −${fmt(moisPrises)} h`;
+    badgeMois.textContent = `${prefixMoisCal} : +${moisAcquises} h / −${moisPrises} h`;
   }
 
   const listeBox = document.getElementById("recupListeMois");
@@ -398,9 +392,9 @@ function rendreSelecteurMoisCalendrier() {
     </div>
     <div class="cal-quick-jump-grid">
       ${moisCourts.map((nom, idx) => {
-        const isActive = calQuickJumpYear === calAstYear && idx === calAstMonth;
-        return `<button type="button" class="${isActive ? "active-month" : "ghost"}" style="padding:6px 4px; font-size:12px;" onclick="allerAuMoisCalendrier(${calQuickJumpYear}, ${idx})">${nom}</button>`;
-      }).join("")}
+    const isActive = calQuickJumpYear === calAstYear && idx === calAstMonth;
+    return `<button type="button" class="${isActive ? "active-month" : "ghost"}" style="padding:6px 4px; font-size:12px;" onclick="allerAuMoisCalendrier(${calQuickJumpYear}, ${idx})">${nom}</button>`;
+  }).join("")}
     </div>
   `;
 }
@@ -484,7 +478,7 @@ function rendreResumeGlobalAstreintes() {
   }
   const pill = document.getElementById("astreintesGlobalStatusPill");
   const bar = document.getElementById("astreintesResumeGlobalBar");
-  if (!pill || !bar) return;
+  if (!bar) return;
 
   const moisSet = new Set();
   (Array.isArray(docJson.mois) ? docJson.mois : []).forEach((m) => {
@@ -496,8 +490,10 @@ function rendreResumeGlobalAstreintes() {
 
   const listeMois = [...moisSet].filter(Boolean).sort();
   if (!listeMois.length) {
-    pill.className = "badge";
-    pill.textContent = "Aucun mois enregistré";
+    if (pill) {
+      pill.className = "badge";
+      pill.textContent = "Aucun mois enregistré";
+    }
     bar.innerHTML = `<span class="small">Importez un fichier JSON ou ajoutez un mois pour voir le contrôle global des astreintes.</span>`;
     return;
   }
@@ -507,12 +503,14 @@ function rendreResumeGlobalAstreintes() {
   const moisErreur = syntheses.filter((s) => s.statut === "erreur");
   const moisAvenir = syntheses.filter((s) => s.statut === "avenir" && (s.nbDates > 0 || s.totalCal > 0));
 
-  if (moisErreur.length === 0) {
-    pill.className = "ref-pill active";
-    pill.textContent = `✓ Aucune erreur (${moisOk.length} mois conforme${moisOk.length > 1 ? "s" : ""})`;
-  } else {
-    pill.className = "ref-pill inactive";
-    pill.textContent = `⚠️ ${moisErreur.length} mois en écart · ✓ ${moisOk.length} conforme${moisOk.length > 1 ? "s" : ""}`;
+  if (pill) {
+    if (moisErreur.length === 0) {
+      pill.className = "ref-pill active";
+      pill.textContent = `✓ Aucune erreur (${moisOk.length} mois conforme${moisOk.length > 1 ? "s" : ""})`;
+    } else {
+      pill.className = "ref-pill inactive";
+      pill.textContent = `⚠️ ${moisErreur.length} mois en écart · ✓ ${moisOk.length} conforme${moisOk.length > 1 ? "s" : ""}`;
+    }
   }
 
   const moisActif = document.getElementById("astreinteMoisPaie")?.value || "";
@@ -524,14 +522,14 @@ function rendreResumeGlobalAstreintes() {
     let border = "var(--border-card)";
     let color = "var(--text-main)";
     let icon = "🕒";
-    let detail = `${s.nbDates} j · ${fmt(s.totalCal)} h (à venir)`;
+    let detail = `${s.nbDates} j · ${s.totalCal} h (à venir)`;
 
     if (s.statut === "erreur") {
       bg = "var(--diff-bg)";
       border = "#ef4444";
       color = "var(--diff-text)";
       icon = "⚠️";
-      detail = `Cal. ${fmt(s.totalCal)} h (${s.nbDates} j) vs Bul. ${fmt(s.heuresBulletin)} h (${s.ecart >= 0 ? "+" : ""}${fmt(s.ecart)} h)`;
+      detail = `${s.ecart >= 0 ? "+" : ""}${s.ecart} h · ${s.totalCal} h Calculées vs ${s.heuresBulletin} h Payées`;
     }
 
     return `<button type="button" onclick="selectionnerMoisPaieAstreinte('${s.moisPaie}')" title="Cliquer pour ouvrir ${s.moisPaie} dans le calendrier" style="background:${bg}; color:${color}; border:${isSelected ? "2px" : "1px"} solid ${border}; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px;">
@@ -545,7 +543,7 @@ function rendreResumeGlobalAstreintes() {
     : "";
 
   if (moisErreur.length > 0) {
-    bar.innerHTML = `<span class="small" style="font-weight:700; color:var(--diff-text); margin-right:4px;">Écarts détectés :</span>` + chipsHtml;
+    bar.innerHTML = `<span class="small" style="font-weight:700; color:var(--diff-text); margin-right:4px;">Écarts d'astreinte :</span>` + chipsHtml;
   } else if (moisAvenir.length > 0) {
     bar.innerHTML = `<span class="small" style="font-weight:700; color:var(--ok-text); margin-right:4px;">✓ Aucun écart · À venir :</span>` + chipsHtml + infoMasques;
   } else {
@@ -583,12 +581,12 @@ function majSelecteurMoisPaieAstreinte() {
   const liste = [...moisSet].filter(Boolean).sort();
   sel.innerHTML = liste.map((m) => {
     const s = getSyntheseAstreintesPourMois(m);
-    const infoDates = `${s.nbDates} date${s.nbDates > 1 ? "s" : ""} · ${fmt(s.totalCal)} h`;
+    const infoDates = `${s.nbDates} date${s.nbDates > 1 ? "s" : ""} · ${s.totalCal} h`;
     let etatTxt = "à venir";
     if (s.statut === "ok") {
       etatTxt = "✓ OK";
     } else if (s.statut === "erreur") {
-      etatTxt = `⚠️ écart ${s.ecart >= 0 ? "+" : ""}${fmt(s.ecart)} h`;
+      etatTxt = `⚠️ écart ${s.ecart >= 0 ? "+" : ""}${s.ecart} h`;
     }
     return `<option value="${m}">${m} — ${infoDates} (${etatTxt})</option>`;
   }).join("");
@@ -624,7 +622,7 @@ function majCalculAstreinteSelectionnee() {
   const res = calculerHeuresPourDatesAstreinte(dates);
   inpHeures.value = res.heures;
   detailBox.innerHTML = `
-    <strong>Total calculé : ${fmt(res.heures)} h</strong> (${dates.length} jour(s))<br/>
+    <strong>Total calculé : ${res.heures} h</strong> (${dates.length} jour(s))<br/>
     ${res.lignesDetail.map((l) => `• ${l}`).join("<br/>")}
   `;
 
@@ -804,21 +802,21 @@ function rendreComparaisonAstreintesMois() {
   if (!trouveBulletin) {
     badge.className = "badge";
     badge.textContent = `Calendrier : ${fmt(totalCal)} h · Bulletin non saisi`;
-    compDetail.innerHTML = `Aucun bulletin enregistré pour <strong>${moisPaie}</strong>. Total d'astreintes rattachées : <strong>${fmt(totalCal)} h</strong>.` +
+    compDetail.innerHTML = `Aucun bulletin enregistré pour <strong>${moisPaie}</strong>. Total d'astreintes rattachées : <strong>${totalCal} h</strong>.` +
       (totalCal > 0 ? ` <button type="button" class="edit-btn" style="margin-left:6px;" onclick="appliquerHeuresAstreintesAuMois('${moisPaie}', ${totalCal})">Créer le mois avec ${fmt(totalCal)} h</button>` : "");
   } else {
     const ecart = round2(totalCal - heuresBulletin);
     if (Math.abs(ecart) < 0.01) {
       badge.className = "ref-pill active";
-      badge.textContent = `✓ Correspondance exacte (${fmt(totalCal)} h)`;
+      badge.textContent = `✓ Correspondance exacte (${totalCal} h)`;
     } else {
       badge.className = "ref-pill inactive";
-      badge.textContent = `⚠️ Écart : ${ecart >= 0 ? "+" : ""}${fmt(ecart)} h`;
+      badge.textContent = `⚠️ Écart : ${ecart >= 0 ? "+" : ""}${ecart} h`;
     }
     const detailBulTxt = libellesTrouves.length ? libellesTrouves.join(", ") : "0,00 h sur le bulletin";
     compDetail.innerHTML = `
-      Calendrier (${moisPaie}) : <strong>${fmt(totalCal)} h</strong> · Bulletin payé : <strong>${fmt(heuresBulletin)} h</strong> (${detailBulTxt})
-      ${Math.abs(ecart) >= 0.01 ? `<br/><button type="button" class="edit-btn" style="margin-top:5px;" onclick="appliquerHeuresAstreintesAuMois('${moisPaie}', ${totalCal})">Reporter ${fmt(totalCal)} h dans le bulletin ${moisPaie}</button>` : ""}
+      Calendrier (${moisPaie}) : <strong>${totalCal} h</strong> · Bulletin payé : <strong>${heuresBulletin} h</strong> (${detailBulTxt})
+      ${Math.abs(ecart) >= 0.01 ? `<br/><button type="button" class="edit-btn" style="margin-top:5px;" onclick="appliquerHeuresAstreintesAuMois('${moisPaie}', ${totalCal})">Reporter ${totalCal} h dans le bulletin ${moisPaie}</button>` : ""}
     `;
   }
 
@@ -837,7 +835,7 @@ function rendreComparaisonAstreintesMois() {
       : "";
     item.innerHTML = `
       <div>
-        <div style="font-size:12.5px; font-weight:700;">${escapeHtmlCal(ast.libelle)} — <span style="color:var(--accent-title);">${fmt(ast.heures)} h</span></div>
+        <div style="font-size:12.5px; font-weight:700;">${escapeHtmlCal(ast.libelle)} — <span style="color:var(--accent-title);">${ast.heures} h</span></div>
         <div class="small">Jours : ${datesStr}</div>
       </div>
       <button type="button" class="del-btn" onclick="supprimerAstreinte('${ast.id}')">Supprimer</button>
@@ -927,11 +925,11 @@ function rendreCalendrierAstreintes() {
       savedMois ? `Astreinte enregistrée (paie ${savedMois})${savedAstLabel ? ` : ${savedAstLabel}` : ""}` : null,
       recup ? `Récupération ${recup.type} : ${fmt(recup.heures)} h${recup.libelle ? ` (${recup.libelle})` : ""}` : null,
       calActiveMode === "ferie" ? "Clic : basculer jour férié" :
-      calActiveMode === "astreinte" ? "Clic : sélectionner/désélectionner astreinte" :
-      calActiveMode === "recup" ? "Clic : cycle Récup. acquise → Récup. prise → Désélection" :
-      calActiveMode === "off" ? "Clic : ajouter/retirer Jour off" :
-      calActiveMode === "cp" ? "Clic : ajouter/retirer Congé payé" :
-      "Activez un bouton Férié, Astreinte, Récupération, Jour off ou Congés payés pour éditer"
+        calActiveMode === "astreinte" ? "Clic : sélectionner/désélectionner astreinte" :
+          calActiveMode === "recup" ? "Clic : cycle Récup. acquise → Récup. prise → Désélection" :
+            calActiveMode === "off" ? "Clic : ajouter/retirer Jour off" :
+              calActiveMode === "cp" ? "Clic : ajouter/retirer Congé payé" :
+                "Activez un bouton Férié, Astreinte, Récupération, Jour off ou Congés payés pour éditer"
     ].filter(Boolean).join(" — ");
 
     const topDiv = document.createElement("div");

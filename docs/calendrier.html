@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8" />
   <title>Dashboard Paie — Calendrier Astreintes & Récupérations</title>
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
+
 <body>
   <div id="appHeaderHost"></div>
 
@@ -12,48 +14,56 @@
   <div class="card" id="panelAstreintes">
     <div class="analytics-header" style="margin-bottom:8px;">
       <div>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <h2 style="margin:0;">Calendrier : Astreintes, Récupérations & Contrôle des heures</h2>
-          <span id="astreintesGlobalStatusPill" class="ref-pill active">—</span>
-          <span id="recupSoldeGlobalPill" class="ref-pill active" title="Solde global des heures de récupération (Acquises − Prises)">Récup. : 0,00 h</span>
-        </div>
+        <h2 style="margin:0;">Calendrier : Astreintes, Récupérations & Contrôle des heures</h2>
         <p class="small" id="astreintesReglesDesc" style="margin:4px 0 0;">
-          Activez un mode (<strong>Férié</strong>, <strong>Astreinte</strong> ou <strong>Récupération</strong>) pour éditer les jours sur le calendrier.
+          Activez un mode (<strong>Férié</strong>, <strong>Astreinte</strong> ou <strong>Récupération</strong>) pour
+          éditer les jours sur le calendrier.
         </p>
       </div>
       <div class="bar">
-        <button type="button" class="ghost" id="btnToggleCalConfig" onclick="basculerConfigCalendrier()" title="Configurer les durées par défaut (astreintes, récupération)">⚙️ Paramètres calendrier</button>
+        <button type="button" class="ghost" id="btnToggleCalConfig" onclick="basculerConfigCalendrier()"
+          title="Configurer les durées par défaut (astreintes, récupération)">⚙️ Paramètres calendrier</button>
       </div>
     </div>
 
     <!-- PARAMÈTRES DE RÉFÉRENCE DU CALENDRIER (STOCKÉS AU NIVEAU DU CALENDRIER) -->
     <div id="calConfigPanel" class="cal-config-panel hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-        <strong style="font-size:13px; color:var(--accent-title);">Paramètres de référence du calendrier (enregistrés dans le JSON)</strong>
-        <button type="button" class="ghost" style="padding:3px 8px; font-size:11.5px;" onclick="basculerConfigCalendrier()">Fermer ✕</button>
+      <div
+        style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+        <strong style="font-size:13px; color:var(--accent-title);">Paramètres de référence du calendrier (enregistrés
+          dans le JSON)</strong>
+        <button type="button" class="ghost" style="padding:3px 8px; font-size:11.5px;"
+          onclick="basculerConfigCalendrier()">Fermer ✕</button>
       </div>
       <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
         <label>
           Astreinte semaine (h/jour)
-          <input id="cal_astreinteHeuresSemaine" type="number" step="0.5" placeholder="16" oninput="sauvegarderParamsCalendrier()" />
+          <input id="cal_astreinteHeuresSemaine" type="number" step="0.5" placeholder="16"
+            oninput="sauvegarderParamsCalendrier()" />
         </label>
         <label>
           Majoration férié semaine (+h)
-          <input id="cal_astreinteHeuresFerieSemaine" type="number" step="0.5" placeholder="7" oninput="sauvegarderParamsCalendrier()" />
+          <input id="cal_astreinteHeuresFerieSemaine" type="number" step="0.5" placeholder="7"
+            oninput="sauvegarderParamsCalendrier()" />
         </label>
         <label>
           Astreinte week-end (h/jour)
-          <input id="cal_astreinteHeuresWeekend" type="number" step="0.5" placeholder="24" oninput="sauvegarderParamsCalendrier()" />
+          <input id="cal_astreinteHeuresWeekend" type="number" step="0.5" placeholder="24"
+            oninput="sauvegarderParamsCalendrier()" />
         </label>
         <label>
           Journée de récupération (h/jour)
-          <input id="cal_recuperationHeuresJour" type="number" step="0.25" placeholder="7" title="Nombre d'heures par défaut pour une journée de récupération acquise ou prise" oninput="sauvegarderParamsCalendrier()" />
+          <input id="cal_recuperationHeuresJour" type="number" step="0.25" placeholder="7"
+            title="Nombre d'heures par défaut pour une journée de récupération acquise ou prise"
+            oninput="sauvegarderParamsCalendrier()" />
         </label>
       </div>
     </div>
 
     <!-- RÉSUMÉ GLOBAL DE CONTRÔLE PAR MOIS (TOUJOURS VISIBLE) -->
-    <div id="astreintesResumeGlobalBar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:8px; background:var(--bg-sub); border:1px solid var(--border-card);"></div>
+    <div id="astreintesResumeGlobalBar"
+      style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:8px; background:var(--bg-sub); border:1px solid var(--border-card);">
+    </div>
 
     <div id="astreintesBody" style="margin-top:14px;">
       <div class="astreinte-layout">
@@ -61,25 +71,43 @@
         <div class="cal-box">
           <div class="cal-nav">
             <div class="bar" style="gap:6px;">
-              <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(-1)" title="Mois précédent">◀</button>
-              <button type="button" class="ghost" id="calTitreMois" onclick="basculerSelecteurMoisCalendrier()" title="Cliquer pour choisir rapidement un mois et une année" style="min-width:155px; text-align:center; font-size:14px; font-weight:700;">—</button>
-              <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(1)" title="Mois suivant">▶</button>
+              <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(-1)"
+                title="Mois précédent">◀</button>
+              <button type="button" class="ghost" id="calTitreMois" onclick="basculerSelecteurMoisCalendrier()"
+                title="Cliquer pour choisir rapidement un mois et une année"
+                style="min-width:155px; text-align:center; font-size:14px; font-weight:700;">—</button>
+              <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(1)"
+                title="Mois suivant">▶</button>
             </div>
 
             <!-- 4 BOUTONS DE MODE EXCLUSIFS (RECLIQUER DÉSACTIVE LE MODE) -->
             <div class="cal-mode-group" role="group" aria-label="Mode d'interaction du calendrier">
-              <button type="button" class="cal-mode-btn" id="btnModeFerie" onclick="basculerModeCalendrier('ferie')" title="Cliquer un jour bascule son statut Férié (personnalisé dans le JSON). Recliquer désactive le mode.">🟨 Férié</button>
-              <button type="button" class="cal-mode-btn" id="btnModeAstreinte" onclick="basculerModeCalendrier('astreinte')" title="Cliquer un jour sélectionne ou désélectionne une astreinte. Recliquer désactive le mode.">🟦 Astreinte</button>
-              <button type="button" class="cal-mode-btn" id="btnModeRecup" onclick="basculerModeCalendrier('recup')" title="Cycle au clic : 1er clic = Récupération acquise (+h), 2e clic = Récupération prise (−h), 3e clic = Désélection. Recliquer désactive le mode.">🔄 Récupération</button>
-              <button type="button" class="cal-mode-btn" id="btnModeOff" onclick="basculerModeCalendrier('off')" title="Cliquer un jour ajoute ou retire un Jour off (sans ticket restaurant). Recliquer désactive le mode.">🚫 Jour off</button>
-              <button type="button" class="cal-mode-btn" id="btnModeCp" onclick="basculerModeCalendrier('cp')" title="Cliquer un jour ajoute ou retire un jour de congé payé (sans ticket restaurant). Recliquer désactive le mode.">🏖️ Congés payés</button>
+              <button type="button" class="cal-mode-btn" id="btnModeFerie" onclick="basculerModeCalendrier('ferie')"
+                title="Cliquer un jour bascule son statut Férié (personnalisé dans le JSON). Recliquer désactive le mode.">🟨
+                Férié</button>
+              <button type="button" class="cal-mode-btn" id="btnModeAstreinte"
+                onclick="basculerModeCalendrier('astreinte')"
+                title="Cliquer un jour sélectionne ou désélectionne une astreinte. Recliquer désactive le mode.">🟦
+                Astreinte</button>
+              <button type="button" class="cal-mode-btn" id="btnModeRecup" onclick="basculerModeCalendrier('recup')"
+                title="Cycle au clic : 1er clic = Récupération acquise (+h), 2e clic = Récupération prise (−h), 3e clic = Désélection. Recliquer désactive le mode.">🔄
+                Récupération</button>
+              <button type="button" class="cal-mode-btn" id="btnModeOff" onclick="basculerModeCalendrier('off')"
+                title="Cliquer un jour ajoute ou retire un Jour off (sans ticket restaurant). Recliquer désactive le mode.">🚫
+                Jour off</button>
+              <button type="button" class="cal-mode-btn" id="btnModeCp" onclick="basculerModeCalendrier('cp')"
+                title="Cliquer un jour ajoute ou retire un jour de congé payé (sans ticket restaurant). Recliquer désactive le mode.">🏖️
+                Congés payés</button>
             </div>
           </div>
 
           <div id="calQuickJump" class="cal-quick-jump hidden"></div>
 
-          <div id="calModeHelperBanner" class="small" style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:var(--bg-card); border:1px dashed var(--border-input);">
-            Sélectionnez un mode ci-dessus (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>, <strong>Jour off</strong> ou <strong>Congés payés</strong>) pour modifier les jours du calendrier.
+          <div id="calModeHelperBanner" class="small"
+            style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:var(--bg-card); border:1px dashed var(--border-input);">
+            Sélectionnez un mode ci-dessus (<strong>Férié</strong>, <strong>Astreinte</strong>,
+            <strong>Récupération</strong>, <strong>Jour off</strong> ou <strong>Congés payés</strong>) pour modifier les
+            jours du calendrier.
           </div>
 
           <div class="cal-grid" id="calGridAstreintes"></div>
@@ -90,8 +118,8 @@
             <span>🟨 Férié</span>
             <span style="color:#0d9488; font-weight:600;">🟢 Récup. acquise (+h)</span>
             <span style="color:#9333ea; font-weight:600;">🟣 Récup. prise (−h)</span>
-            <span style="color:#e11d48; font-weight:600;">🚫 Jour off (sans TR)</span>
-            <span style="color:#0284c7; font-weight:600;">🏖️ Congé payé (sans TR)</span>
+            <span style="color:#e11d48; font-weight:600;">🚫 Jour off</span>
+            <span style="color:#0284c7; font-weight:600;">🏖️ Congé payé</span>
           </div>
         </div>
 
@@ -99,7 +127,8 @@
         <div class="astreinte-summary-box">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <h3 style="margin:0; font-size:14px; color:var(--accent-title);">Astreintes & Récupérations</h3>
-            <button type="button" class="ghost" style="font-size:11.5px; padding:4px 8px;" onclick="effacerSelectionCalendrier()">Effacer sélection astreinte</button>
+            <button type="button" class="ghost" style="font-size:11.5px; padding:4px 8px;"
+              onclick="effacerSelectionCalendrier()">Effacer sélection astreinte</button>
           </div>
 
           <div class="grid" style="grid-template-columns: 1fr 1fr;">
@@ -113,36 +142,44 @@
             </label>
           </div>
 
-          <div id="astreinteDetailCalcul" class="small" style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:6px; padding:8px 10px; line-height:1.45;">
+          <div id="astreinteDetailCalcul" class="small"
+            style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:6px; padding:8px 10px; line-height:1.45;">
             Sélectionnez un ou plusieurs jours d'astreinte sur le calendrier à gauche.
           </div>
 
-          <div id="astreinteJoursLabels" style="display:flex; flex-direction:column; gap:5px; max-height:170px; overflow-y:auto;"></div>
+          <div id="astreinteJoursLabels"
+            style="display:flex; flex-direction:column; gap:5px; max-height:170px; overflow-y:auto;"></div>
 
           <div class="bar">
-            <button type="button" onclick="enregistrerAstreinteSelectionnee()">Enregistrer les astreintes pour ce mois de paie</button>
+            <button type="button" onclick="enregistrerAstreinteSelectionnee()">Enregistrer les astreintes pour ce mois
+              de paie</button>
           </div>
 
           <!-- BLOC GESTION DES HEURES DE RÉCUPÉRATION -->
           <div class="sous-box" style="margin-top:2px; padding-top:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
               <strong style="font-size:13px; color:#0d9488;">Heures de récupération (Acquises & Prises)</strong>
               <span id="recupMoisBadge" class="badge">Mois affiché : +0 h / −0 h</span>
             </div>
             <p class="small" style="margin:0 0 6px;">
-              Cliquez sur le badge d'une date (ou dans la liste ci-dessous) pour ajuster manuellement le nombre d'heures de récupération de cette journée.
+              Cliquez sur le badge d'une date (ou dans la liste ci-dessous) pour ajuster manuellement le nombre d'heures
+              de récupération de cette journée.
             </p>
-            <div id="recupListeMois" style="display:flex; flex-direction:column; gap:5px; max-height:165px; overflow-y:auto;"></div>
+            <div id="recupListeMois"
+              style="display:flex; flex-direction:column; gap:5px; max-height:165px; overflow-y:auto;"></div>
           </div>
 
           <!-- BLOC CORRESPONDANCE ASTREINTES BULLETIN -->
           <div class="sous-box" style="margin-top:2px; padding-top:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
               <strong style="font-size:13px;">Correspondance astreintes / bulletin</strong>
               <span id="astreinteComparaisonBadge" class="badge">—</span>
             </div>
             <div id="astreinteComparaisonDetail" class="small" style="margin-bottom:8px;"></div>
-            <div id="astreintesListeMois" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
+            <div id="astreintesListeMois"
+              style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
           </div>
         </div>
       </div>
@@ -168,4 +205,5 @@
     initialiserApplication("calendrier");
   </script>
 </body>
+
 </html>

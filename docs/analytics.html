@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8" />
   <title>Dashboard Paie — Analyse & Graphiques</title>
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
+
 <body>
   <div id="appHeaderHost"></div>
 
@@ -13,7 +15,8 @@
     <div class="analytics-header">
       <div>
         <h2 style="margin:0;">Analyse & Graphiques</h2>
-        <p class="small" style="margin:2px 0 0;">Vue synthétique, évolution mensuelle, décomposition Brut → Net payé, pression fiscale/sociale et cumuls annuels.</p>
+        <p class="small" style="margin:2px 0 0;">Vue synthétique, évolution mensuelle, décomposition Brut → Net payé,
+          pression fiscale/sociale et cumuls annuels.</p>
       </div>
     </div>
 
@@ -24,7 +27,8 @@
         <div class="chart-box">
           <h3>
             <span>1. Évolution mensuelle : Brut, Net social & Net payé</span>
-            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('evolution')" title="Agrandir ce graphique">🔍 Agrandir</button>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('evolution')"
+              title="Agrandir ce graphique">🔍 Agrandir</button>
           </h3>
           <div class="chart-legend">
             <span><i class="legend-dot" style="background:#f97316;"></i>Coût salarial</span>
@@ -38,7 +42,8 @@
         <div class="chart-box">
           <h3>
             <span>2. Décomposition mensuelle du Salaire Brut</span>
-            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('decomposition')" title="Agrandir ce graphique">🔍 Agrandir</button>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('decomposition')"
+              title="Agrandir ce graphique">🔍 Agrandir</button>
           </h3>
           <div class="chart-legend">
             <span><i class="legend-dot" style="background:#10b981;"></i>Net payé</span>
@@ -52,7 +57,8 @@
         <div class="chart-box">
           <h3>
             <span>3. Taux effectifs : Cotisations salariales & PAS (%)</span>
-            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('taux')" title="Agrandir ce graphique">🔍 Agrandir</button>
+            <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('taux')"
+              title="Agrandir ce graphique">🔍 Agrandir</button>
           </h3>
           <div class="chart-legend">
             <span><i class="legend-dot" style="background:#ef4444;"></i>Cotisations / Brut (%)</span>
@@ -66,10 +72,13 @@
           <h3>
             <span>4. Répartition des cotisations salariales par section</span>
             <div style="display:inline-flex; align-items:center; gap:6px; margin-left:auto;">
-              <select id="filtreMoisCotisChart" onchange="rendreChartCotisationsSections(); rendreContenuModalGraphique();" style="font-size:12px; padding:3px 7px;">
+              <select id="filtreMoisCotisChart"
+                onchange="rendreChartCotisationsSections(); rendreContenuModalGraphique();"
+                style="font-size:12px; padding:3px 7px;">
                 <option value="ALL">Cumul période sélectionnée</option>
               </select>
-              <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('sections')" title="Agrandir ce graphique">🔍 Agrandir</button>
+              <button type="button" class="btn-expand-chart" onclick="ouvrirModalGraphique('sections')"
+                title="Agrandir ce graphique">🔍 Agrandir</button>
             </div>
           </h3>
           <div class="svg-wrap" id="chartCotisationsSections"></div>
@@ -111,11 +120,12 @@
   <div id="chartTooltip" class="chart-tooltip hidden"></div>
 
   <!-- MODALE D'AGRANDISSEMENT DES GRAPHIQUES KPI -->
-  <div id="chartModalOverlay" class="chart-modal-overlay hidden" onclick="if(event.target===this) fermerModalGraphique()">
+  <div id="chartModalOverlay" class="chart-modal-overlay hidden"
+    onclick="if(event.target===this) fermerModalGraphique()">
     <div class="chart-modal-content">
       <div class="chart-modal-header">
         <h3 id="chartModalTitle">Graphique détaillé</h3>
-        <button type="button" class="ghost" onclick="fermerModalGraphique()">Fermer (Échap) ✕</button>
+        <button type="button" class="ghost" onclick="fermerModalGraphique()">Fermer ✕</button>
       </div>
       <div id="chartModalLegend" class="chart-legend"></div>
       <div class="svg-wrap" id="chartModalBody"></div>
@@ -131,4 +141,5 @@
     initialiserApplication("analytics");
   </script>
 </body>
+
 </html>

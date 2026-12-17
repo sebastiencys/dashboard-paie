@@ -168,10 +168,10 @@ function chargerMoisPourEdition(row) {
 
   const cotisMois = Array.isArray(row.lignesCotisations) && row.lignesCotisations.length > 0
     ? row.lignesCotisations.map((c) => ({
-        ...normaliserLigneCotisationItem(c),
-        base: num(c.base),
-        montant: num(c.montant)
-      }))
+      ...normaliserLigneCotisationItem(c),
+      base: num(c.base),
+      montant: num(c.montant)
+    }))
     : (m ? calculerGrilleCotisations(m.lignesCotisations, num(row.brut), calculerPartPatronaleCsg(m.lignesCotisations, num(row.brut))) : []);
 
   if (f.elements.partPatronaleMutuellePrevoyance) {
@@ -219,7 +219,7 @@ function majBadgeTicketsRestoMois() {
   const modeTxt = isManualAttendus
     ? "Attendus (manuel)"
     : `Théorique (${joursOuvres} j ouvrés${joursMaladie > 0 ? ` − ${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? ` − ${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? ` − ${joursCongesPayes} j CP` : ""}${joursRecupPriseMois > 0 ? ` − ${joursRecupPriseMois} j réc.` : ""})`;
-  badge.textContent = `Tickets rest. sal. : ${fmt(mt)} € (${nb} × ${fmt(taux)} €) · ${modeTxt} : ${fmt(ticketsAttendusExact)} (écart : ${ecart >= 0 ? "+" : ""}${fmt(ecart)})`;
+  badge.textContent = `Tickets rest. sal. : ${mt} € (${nb} × ${taux} €) · ${modeTxt} : ${ticketsAttendusExact} (écart : ${ecart >= 0 ? "+" : ""}${ecart})`;
 }
 
 function recalculerDepuisTicketsRestaurant() {
@@ -1458,10 +1458,10 @@ function construireBlocDetailsMois(row, hList, lignesMois, cotisSource, infoCalc
 
   const heuresItemsHtml = hListNonZero.length > 0
     ? hListNonZero.map((h) => {
-        const taux = m ? (m.tauxMap.get(h.libelle) ?? 0) : 0;
-        const mt = round2(num(h.heures) * taux);
-        return `<li><span>${h.libelle || "Heures"} (${fmt(num(h.heures))} h × ${taux} €/h)</span><strong>${fmt(mt)} €</strong></li>`;
-      }).join("")
+      const taux = m ? (m.tauxMap.get(h.libelle) ?? 0) : 0;
+      const mt = round2(num(h.heures) * taux);
+      return `<li><span>${h.libelle || "Heures"} (${fmt(num(h.heures))} h × ${taux} €/h)</span><strong>${fmt(mt)} €</strong></li>`;
+    }).join("")
     : `<li><span class="small">Aucun détail horaire</span><span>—</span></li>`;
 
   const lignesMoisNonZero = lignesMois.filter((l) => num(l.montant) !== 0);
@@ -1616,12 +1616,12 @@ function rendreTableau() {
       : `Attendus (${joursOuvres} j ouvrés hors fériés${joursMaladie > 0 ? `, −${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? `, −${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? `, −${joursCongesPayes} j CP` : ""}${joursRecupPriseMois > 0 ? `, −${joursRecupPriseMois} j réc.` : ""}${ratioPresence < 1 ? `, prorata ${(ratioPresence * 100).toFixed(1)}%` : ""})`;
     const ticketsTitle = [
       `Délivrés : ${nbTicketsMois} (${fmt(montantTicketsMois)} €)`,
-      `${modeAttendusTxt} : ${fmt(ticketsAttendusExact)}`,
-      `Écart mois : ${ecartTicketsMois >= 0 ? "+" : ""}${fmt(ecartTicketsMois)}`,
-      `Écart cumulé à date : ${ecartTicketsCumul >= 0 ? "+" : ""}${fmt(ecartTicketsCumul)}`
+      `${modeAttendusTxt} : ${ticketsAttendusExact}`,
+      `Écart mois : ${ecartTicketsMois >= 0 ? "+" : ""}${ecartTicketsMois}`,
+      `Écart cumulé à date : ${ecartTicketsCumul >= 0 ? "+" : ""}${ecartTicketsCumul}`
     ].join(" · ");
     const ticketsTxt = hasExplicitTickets
-      ? `${nbTicketsMois} / ${fmt(ticketsAttendusExact)} (${ecartTicketsMois >= 0 ? "+" : ""}${fmt(ecartTicketsMois)})`
+      ? `${nbTicketsMois} / ${ticketsAttendusExact} (${ecartTicketsMois >= 0 ? "+" : ""}${ecartTicketsMois})`
       : `0 / ${fmt(ticketsAttendusExact)} (${fmt(montantTicketsMois)} €)`;
 
     const tauxCotis = brut ? cotisations / brut : 0;
@@ -1764,7 +1764,7 @@ function rendreTableau() {
       const ecartCumulTotal = round2(cumulTicketsDelivres - cumulTicketsAttendus);
       const discordance = Math.abs(ecartCumulTotal) >= 1;
       pillTickets.className = discordance ? "ref-pill inactive" : "ref-pill active";
-      pillTickets.textContent = `${discordance ? "⚠️ Discordance" : "✓ Cohérent"} tickets rest. cumulés : ${cumulTicketsDelivres} délivrés / ${fmt(cumulTicketsAttendus)} attendus (écart : ${ecartCumulTotal >= 0 ? "+" : ""}${fmt(ecartCumulTotal)})`;
+      pillTickets.textContent = `${discordance ? "⚠️ Discordance" : "✓ Cohérent"} tickets rest. cumulés : ${cumulTicketsDelivres} délivrés / ${cumulTicketsAttendus} attendus (écart : ${ecartCumulTotal >= 0 ? "+" : ""}${ecartCumulTotal})`;
     }
   }
 

@@ -14,7 +14,12 @@
   <div class="card" id="panelBilanFeries">
     <div class="analytics-header">
       <div>
-        <h2 style="margin:0;">Bilan : Astreintes & Récupérations</h2>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 style="margin:0;">Bilan : Astreintes & Récupérations</h2>
+          <span id="astreintesGlobalStatusPill" class="ref-pill active">—</span>
+          <span id="recupSoldeGlobalPill" class="ref-pill active"
+            title="Solde global des heures de récupération (Acquises − Prises)">Récup. : 0,00 h</span>
+        </div>
         <p class="small" style="margin:2px 0 0;">Cumul des heures d'astreinte effectuées et des heures de récupération
           acquises et prises.</p>
       </div>

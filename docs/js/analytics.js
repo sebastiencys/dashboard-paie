@@ -16,13 +16,13 @@ function chargerPeriodeSliderSession() {
         endMois: typeof parsed.endMois === "string" && parsed.endMois ? parsed.endMois : null
       };
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function sauvegarderPeriodeSliderSession() {
   try {
     sessionStorage.setItem(SLIDER_SESSION_KEY, JSON.stringify(periodeSliderRange));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 const BILAN_COL = {
@@ -47,7 +47,7 @@ function bilanFmtH(v) {
 
 function bilanSigne(v) {
   const r = round2(v);
-  return (r > 0 ? "+" : "") + fmt(r);
+  return (r > 0 ? "+" : "") + r;
 }
 
 function bilanFmtDate(iso) {
@@ -371,7 +371,7 @@ function rendreSvgBarresEmpilees(containerId, items, isLarge = false) {
         { color: "#3b82f6", label: "Salaire Brut", value: `${fmt(d.brut)} € (100 %)` },
         { color: "#10b981", label: "Net payé", value: `${fmt(d.netPaye)} € (${((d.netPaye / brutRef) * 100).toFixed(1)} %)` },
         { color: "#f59e0b", label: "PAS (Impôt)", value: `${fmt(d.pas)} € (${((d.pas / brutRef) * 100).toFixed(1)} %)` },
-        { color: "#06b6d4", label: "Tickets rest.", value: `${fmt(d.montantTicketsMois)} € (${((d.montantTicketsMois / brutRef) * 100).toFixed(1)} %)` },
+        { color: "#06b6d4", label: "Tickets rest.", value: `${d.montantTicketsMois} € (${((d.montantTicketsMois / brutRef) * 100).toFixed(1)} %)` },
         { color: "#ef4444", label: "Cotisations sal.", value: `${fmt(d.cotisations)} € (${((d.cotisations / brutRef) * 100).toFixed(1)} %)` }
       ];
       afficherTooltipGraphique(evt, d.mois, rows);
@@ -1045,7 +1045,7 @@ function bilanSvgLignes(containerId, labels, series, msgVide) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${xl}${lines}${hover}</svg>`;
   el.querySelectorAll(".chart-hover-zone").forEach((z) => {
     const i = Number.parseInt(z.dataset.idx, 10);
-    z.addEventListener("mouseenter", (evt) => afficherTooltipGraphique(evt, labels[i], series.map((s) => ({ color: s.color, label: s.name, value: `${fmt(s.values[i])} h` }))));
+    z.addEventListener("mouseenter", (evt) => afficherTooltipGraphique(evt, labels[i], series.map((s) => ({ color: s.color, label: s.name, value: `${s.values[i]} h` }))));
     z.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
     z.addEventListener("mouseleave", () => masquerTooltipGraphique());
   });
@@ -1081,7 +1081,7 @@ function bilanSvgDonut(containerId, segs, centreTitre, msgVide) {
   el.querySelectorAll(".bilan-arc").forEach((a) => {
     const s = segs[Number.parseInt(a.dataset.idx, 10)];
     a.addEventListener("mouseenter", (evt) => afficherTooltipGraphique(evt, s.name, [
-      { color: s.color, label: "Heures", value: `${fmt(s.val)} h` },
+      { color: s.color, label: "Heures", value: `${s.val} h` },
       { label: "Part du total", value: `${((s.val / total) * 100).toFixed(1).replace(".", ",")} %` }
     ]));
     a.addEventListener("mousemove", (evt) => deplacerTooltipGraphique(evt));
@@ -1141,6 +1141,48 @@ function rendreBilanFeriesRecup() {
   const totAcq = round2(agg.acq.ferie + agg.acq.hors);
   const totPris = round2(agg.pris.ferie + agg.pris.hors);
   const solde = round2(totAcq - totPris);
+
+  const pillRecup = document.getElementById("recupSoldeGlobalPill");
+  if (pillRecup) {
+    let gAcq = 0;
+    let gPris = 0;
+    recupsAll.forEach((r) => {
+      if (r.type === "prise") gPris += r.heures;
+      else gAcq += r.heures;
+    });
+    gAcq = round2(gAcq);
+    gPris = round2(gPris);
+    const gSolde = round2(gAcq - gPris);
+    pillRecup.className = gSolde >= 0 ? "ref-pill active" : "ref-pill inactive";
+    pillRecup.textContent = `Solde Récup. : ${gSolde >= 0 ? "+" : ""}${gSolde} h (+${gAcq} h / −${gPris} h)`;
+  }
+
+  const pillAst = document.getElementById("astreintesGlobalStatusPill");
+  if (pillAst && typeof getSyntheseAstreintesPourMois === "function") {
+    const moisCtrlSet = new Set();
+    (Array.isArray(docJson.mois) ? docJson.mois : []).forEach((m) => {
+      if (m?.mois) moisCtrlSet.add(String(m.mois).trim());
+    });
+    (Array.isArray(docJson.astreintes) ? docJson.astreintes : []).forEach((a) => {
+      if (a?.moisPaie) moisCtrlSet.add(String(a.moisPaie).trim());
+    });
+    const listeCtrl = [...moisCtrlSet].filter(Boolean).sort();
+    if (!listeCtrl.length) {
+      pillAst.className = "badge";
+      pillAst.textContent = "Aucun mois enregistré";
+    } else {
+      const syntheses = listeCtrl.map((m) => getSyntheseAstreintesPourMois(m));
+      const moisOk = syntheses.filter((s) => s.statut === "ok");
+      const moisErreur = syntheses.filter((s) => s.statut === "erreur");
+      if (moisErreur.length === 0) {
+        pillAst.className = "ref-pill active";
+        pillAst.textContent = `✓ Aucune erreur (${moisOk.length} mois conforme${moisOk.length > 1 ? "s" : ""})`;
+      } else {
+        pillAst.className = "ref-pill inactive";
+        pillAst.textContent = `⚠️ ${moisErreur.length} mois en écart · ✓ ${moisOk.length} conforme${moisOk.length > 1 ? "s" : ""}`;
+      }
+    }
+  }
   const soldeFerie = round2(agg.acq.ferie - agg.pris.ferie);
   const soldeHors = round2(agg.acq.hors - agg.pris.hors);
   const nbRecupJ = recups.length;
@@ -1148,28 +1190,28 @@ function rendreBilanFeriesRecup() {
   kpiEl.innerHTML = `
     <div class="kpi-card k-ferie-tot">
       <span class="kpi-label">Astreintes en jour férié</span>
-      <span class="kpi-val">${fmt(hFerieTot)} h</span>
-      <span class="kpi-sub">${ferieJ.length} jour${ferieJ.length > 1 ? "s" : ""} férié${ferieJ.length > 1 ? "s" : ""} · ${partFerie.toFixed(1).replace(".", ",")} % des ${fmt(hAstTot)} h d'astreinte</span>
+      <span class="kpi-val">${hFerieTot} h</span>
+      <span class="kpi-sub">${ferieJ.length} jour${ferieJ.length > 1 ? "s" : ""} férié${ferieJ.length > 1 ? "s" : ""} · ${partFerie.toFixed(1).replace(".", ",")} % des ${hAstTot} h d'astreinte</span>
     </div>
     <div class="kpi-card k-ferie-sem">
       <span class="kpi-label">Férié en semaine (lun–ven)</span>
-      <span class="kpi-val">${fmt(hFerieSem)} h</span>
-      <span class="kpi-sub">${fSem.length} jour${fSem.length > 1 ? "s" : ""} · dont ${fmt(majSem)} h de majoration férié</span>
+      <span class="kpi-val">${hFerieSem} h</span>
+      <span class="kpi-sub">${fSem.length} jour${fSem.length > 1 ? "s" : ""} · dont ${majSem} h de majoration férié</span>
     </div>
     <div class="kpi-card k-ferie-we">
       <span class="kpi-label">Férié en week-end (sam–dim)</span>
-      <span class="kpi-val">${fmt(hFerieWe)} h</span>
+      <span class="kpi-val">${hFerieWe} h</span>
       <span class="kpi-sub">${fWe.length} jour${fWe.length > 1 ? "s" : ""}</span>
     </div>
     <div class="kpi-card k-recup-acq">
       <span class="kpi-label">Récupération acquise</span>
-      <span class="kpi-val">${fmt(totAcq)} h</span>
-      <span class="kpi-sub">Hors férié : <strong>${fmt(agg.acq.hors)} h</strong> · Férié : <strong>${fmt(agg.acq.ferie)} h</strong></span>
+      <span class="kpi-val">${totAcq} h</span>
+      <span class="kpi-sub">Hors férié : <strong>${agg.acq.hors} h</strong> · Férié : <strong>${agg.acq.ferie} h</strong></span>
     </div>
     <div class="kpi-card k-recup-pris">
       <span class="kpi-label">Récupération prise</span>
-      <span class="kpi-val">${fmt(totPris)} h</span>
-      <span class="kpi-sub">Hors férié : <strong>${fmt(agg.pris.hors)} h</strong> · Férié : <strong>${fmt(agg.pris.ferie)} h</strong></span>
+      <span class="kpi-val">${totPris} h</span>
+      <span class="kpi-sub">Hors férié : <strong>${agg.pris.hors} h</strong> · Férié : <strong>${agg.pris.ferie} h</strong></span>
     </div>
     <div class="kpi-card k-recup-solde">
       <span class="kpi-label">Solde de récupération</span>
@@ -1188,10 +1230,10 @@ function rendreBilanFeriesRecup() {
     return {
       bars: [{ segs: [{ color: BILAN_COL.semaine, val: sem }, { color: BILAN_COL.we, val: we }] }],
       rows: [
-        { color: BILAN_COL.semaine, label: "Férié en semaine", value: `${fmt(sem)} h` },
-        { color: BILAN_COL.we, label: "Férié en week-end", value: `${fmt(we)} h` },
-        { label: "Total férié", value: `${fmt(sem + we)} h (${nbF} j)` },
-        { label: "Astreinte du mois (tous jours)", value: `${fmt(somme(dm, "heures"))} h` }
+        { color: BILAN_COL.semaine, label: "Férié en semaine", value: `${sem} h` },
+        { color: BILAN_COL.we, label: "Férié en week-end", value: `${we} h` },
+        { label: "Total férié", value: `${sem + we} h (${nbF} j)` },
+        { label: "Astreinte du mois (tous jours)", value: `${somme(dm, "heures")} h` }
       ]
     };
   });
@@ -1236,10 +1278,10 @@ function rendreBilanFeriesRecup() {
         { segs: [{ color: BILAN_COL.prisHors, val: pH }, { color: BILAN_COL.prisFerie, val: pF }] }
       ],
       rows: [
-        { color: BILAN_COL.acqHors, label: "Acquises hors férié", value: `${fmt(aH)} h` },
-        { color: BILAN_COL.acqFerie, label: "Acquises férié", value: `${fmt(aF)} h` },
-        { color: BILAN_COL.prisHors, label: "Prises hors férié", value: `${fmt(pH)} h` },
-        { color: BILAN_COL.prisFerie, label: "Prises férié", value: `${fmt(pF)} h` },
+        { color: BILAN_COL.acqHors, label: "Acquises hors férié", value: `${aH} h` },
+        { color: BILAN_COL.acqFerie, label: "Acquises férié", value: `${aF} h` },
+        { color: BILAN_COL.prisHors, label: "Prises hors férié", value: `${pH} h` },
+        { color: BILAN_COL.prisFerie, label: "Prises férié", value: `${pF} h` },
         { color: BILAN_COL.solde, label: "Solde cumulé", value: `${bilanSigne(cumul)} h` }
       ]
     };
@@ -1250,7 +1292,7 @@ function rendreBilanFeriesRecup() {
   // --- Tableau récupérations ---
   const tabRec = document.getElementById("bilanRecupTable");
   if (tabRec) {
-    const cell = (v) => `<td style="text-align:right;">${fmt(v)} h</td>`;
+    const cell = (v) => `<td style="text-align:right;">${v} h</td>`;
     const cellS = (v) => `<td style="text-align:right;" class="${v < 0 ? "bilan-neg" : (v > 0 ? "bilan-pos" : "")}">${bilanSigne(v)} h</td>`;
     tabRec.innerHTML = `
       <table class="bilan-table">
@@ -1277,14 +1319,14 @@ function rendreBilanFeriesRecup() {
           <td>${bilanEsc(j.ferie)}</td>
           <td><span class="bilan-tag" style="background:${estWe ? BILAN_COL.we : BILAN_COL.semaine};">${estWe ? "Week-end" : "Semaine"}</span></td>
           <td>${bilanEsc(j.moisPaie)}</td>
-          <td style="text-align:right;"><strong>${fmt(j.heures)} h</strong>${j.maj > 0 ? ` <span class="small">(dont +${fmt(j.maj)} maj.)</span>` : ""}</td>
+          <td style="text-align:right;"><strong>${j.heures} h</strong>${j.maj > 0 ? ` <span class="small">(dont +${j.maj} maj.)</span>` : ""}</td>
         </tr>`;
       }).join("");
       tabDet.innerHTML = `
         <table class="bilan-table">
           <thead><tr><th>Date</th><th>Jour</th><th>Jour férié</th><th>Type</th><th>Mois paie</th><th style="text-align:right;">Heures</th></tr></thead>
           <tbody>${lignes}</tbody>
-          <tfoot><tr style="font-weight:800;"><td colspan="5">Total</td><td style="text-align:right;">${fmt(hFerieTot)} h</td></tr></tfoot>
+          <tfoot><tr style="font-weight:800;"><td colspan="5">Total</td><td style="text-align:right;">${hFerieTot} h</td></tr></tfoot>
         </table>`;
     }
   }
