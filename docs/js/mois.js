@@ -481,6 +481,7 @@ function rendreEditeurCotisRef(cotisList) {
       chkSel.className = "ref-agg-chk";
       chkSel.dataset.idx = String(idx);
       chkSel.title = "Sélectionner pour agréger avec une autre ligne";
+      chkSel.onchange = () => majVisibiliteAggToolbar("#refCotisContainer", ".ref-agg-chk", "refAggToolbar");
 
       const inpSec = document.createElement("input");
       inpSec.type = "text";
@@ -647,6 +648,14 @@ function rendreEditeurCotisRef(cotisList) {
     container.appendChild(box);
   });
   majResumeCotisRef();
+  majVisibiliteAggToolbar("#refCotisContainer", ".ref-agg-chk", "refAggToolbar");
+}
+
+function majVisibiliteAggToolbar(containerSelector, chkSelector, toolbarId) {
+  const toolbar = document.getElementById(toolbarId);
+  if (!toolbar) return;
+  const nbChecked = document.querySelectorAll(`${containerSelector} ${chkSelector}:checked`).length;
+  toolbar.classList.toggle("hidden", nbChecked < 2);
 }
 
 function agregerSelectionRef() {
@@ -671,6 +680,14 @@ function agregerSelectionRef() {
   if (libInput) libInput.value = "";
   rendreEditeurCotisRef(refCotisState);
   majResumeCotisRef();
+  majVisibiliteAggToolbar("#refCotisContainer", ".ref-agg-chk", "refAggToolbar");
+}
+
+function majVisibiliteAggToolbar(containerSelector, chkSelector, toolbarId) {
+  const toolbar = document.getElementById(toolbarId);
+  if (!toolbar) return;
+  const nbChecked = document.querySelectorAll(`${containerSelector} ${chkSelector}:checked`).length;
+  toolbar.classList.toggle("hidden", nbChecked < 2);
 }
 
 function lireCotisRefDepuisConteneur() {
@@ -860,6 +877,7 @@ function rendreEditeurCotisMois(lignesMois) {
       chkSel.className = "mois-agg-chk";
       chkSel.dataset.idx = String(idx);
       chkSel.title = "Cocher pour agréger avec une autre ligne";
+      chkSel.onchange = () => majVisibiliteAggToolbar("#moisCotisContainer", ".mois-agg-chk", "moisAggToolbar");
 
       const inpLib = document.createElement("input");
       inpLib.type = "text";
@@ -930,6 +948,7 @@ function rendreEditeurCotisMois(lignesMois) {
   });
 
   majBadgeCotisMois();
+  majVisibiliteAggToolbar("#moisCotisContainer", ".mois-agg-chk", "moisAggToolbar");
 }
 
 function majSousTotauxSectionsMois() {

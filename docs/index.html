@@ -46,7 +46,7 @@
         • Vous pouvez <strong>agréger</strong> plusieurs lignes (ex. Tr 1 + Tr 2) sous un libellé commun : elles seront conservées séparément pour les calculs mais affichées sur une seule ligne de montant, dissociable à tout moment.
       </p>
       <div id="refCotisContainer"></div>
-      <div class="agg-toolbar">
+      <div class="agg-toolbar hidden" id="refAggToolbar">
         <span class="small">Agrégation :</span>
         <input type="text" id="refAggLibelle" placeholder="Libellé commun (ex. Complémentaire incapacité invalidité décès)" style="flex:1 1 260px;" />
         <button type="button" class="secondary" onclick="agregerSelectionRef()">Agréger les lignes cochées</button>
@@ -115,7 +115,7 @@
         <h3>Détail des cotisations sociales du mois</h3>
         <p class="small" style="margin-bottom:8px;">Modifier la base (€), le taux (%) ou directement le montant (€) d'une ligne met automatiquement à jour le total des cotisations, le Net social, le Net imposable et le Net payé. Cochez 2 lignes (ou plus) pour les <strong>agréger</strong> sous un libellé commun.</p>
         <div id="moisCotisContainer"></div>
-        <div class="agg-toolbar">
+        <div class="agg-toolbar hidden" id="moisAggToolbar">
           <span class="small">Agrégation :</span>
           <input type="text" id="moisAggLibelle" placeholder="Libellé commun (ex. Complémentaire incapacité invalidité décès)" style="flex:1 1 260px;" />
           <button type="button" class="secondary" onclick="agregerSelectionMois()">Agréger les lignes cochées</button>
