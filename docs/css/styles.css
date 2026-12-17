@@ -379,6 +379,22 @@ body.dark .cal-recup-tag.prise {
   color: #e9d5ff;
   border-color: #9333ea;
 }
+.cal-off-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 2px;
+  background: #ffe4e6;
+  color: #9f1239;
+  border: 1px solid #fda4af;
+}
+body.dark .cal-off-tag {
+  background: #881337;
+  color: #fecdd3;
+  border-color: #e11d48;
+}
 .cal-mode-group {
   display: inline-flex;
   flex-wrap: wrap;
@@ -415,6 +431,11 @@ body.dark .cal-recup-tag.prise {
   background: #0d9488 !important;
   color: #ffffff !important;
   border-color: #0f766e !important;
+}
+.cal-mode-btn.active-off {
+  background: #e11d48 !important;
+  color: #ffffff !important;
+  border-color: #be123c !important;
 }
 .cal-config-panel {
   background: var(--bg-card);

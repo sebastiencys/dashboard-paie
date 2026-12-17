@@ -65,11 +65,13 @@ function majInterfaceModeCalendrier() {
   const btnFerie = document.getElementById("btnModeFerie");
   const btnAst = document.getElementById("btnModeAstreinte");
   const btnRecup = document.getElementById("btnModeRecup");
+  const btnOff = document.getElementById("btnModeOff");
   const banner = document.getElementById("calModeHelperBanner");
 
   if (btnFerie) btnFerie.className = "cal-mode-btn" + (calActiveMode === "ferie" ? " active-ferie" : "");
   if (btnAst) btnAst.className = "cal-mode-btn" + (calActiveMode === "astreinte" ? " active-astreinte" : "");
   if (btnRecup) btnRecup.className = "cal-mode-btn" + (calActiveMode === "recup" ? " active-recup" : "");
+  if (btnOff) btnOff.className = "cal-mode-btn" + (calActiveMode === "off" ? " active-off" : "");
 
   if (!banner) return;
   if (calActiveMode === "ferie") {
@@ -79,8 +81,10 @@ function majInterfaceModeCalendrier() {
   } else if (calActiveMode === "recup") {
     const hDef = getReglesCalendrier().hRecupJour;
     banner.innerHTML = `🔄 <strong>Mode Récupération actif</strong> (${fmt(hDef)} h/j) : 1<sup>er</sup> clic = <strong>Récup. acquise (+${fmt(hDef)} h)</strong> · 2<sup>e</sup> clic = <strong>Récup. prise (−${fmt(hDef)} h)</strong> · 3<sup>e</sup> clic = <strong>Désélectionner</strong>. Recliquez sur <strong>Récupération</strong> pour quitter.`;
+  } else if (calActiveMode === "off") {
+    banner.innerHTML = `🚫 <strong>Mode Jour off actif</strong> : cliquez sur un jour pour l'ajouter ou le retirer des <em>Jours off</em> (sans ticket restaurant). Recliquez sur <strong>Jour off</strong> pour quitter ce mode.`;
   } else {
-    banner.innerHTML = `Aucun mode d'édition actif — cliquez sur <strong>Férié</strong>, <strong>Astreinte</strong> ou <strong>Récupération</strong> ci-dessus pour interagir avec les dates.`;
+    banner.innerHTML = `Aucun mode d'édition actif — cliquez sur <strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong> ou <strong>Jour off</strong> ci-dessus pour interagir avec les dates.`;
   }
 }
 
@@ -118,6 +122,16 @@ function toggleJourFerie(isoStr) {
   rendreCalendrierAstreintes();
   majCalculAstreinteSelectionnee();
   rendreBilanFeriesRecup();
+}
+
+function toggleJourOff(isoStr) {
+  const map = getJoursOffMap();
+  if (map[isoStr]) {
+    delete map[isoStr];
+  } else {
+    map[isoStr] = true;
+  }
+  rendreCalendrierAstreintes();
 }
 
 function cyclerRecuperationDate(isoStr) {
@@ -817,6 +831,7 @@ function rendreCalendrierAstreintes() {
     const savedMois = savedDatesMap.get(iso);
     const savedAstLabel = savedDayLabelsMap.get(iso) || "";
     const recup = getRecuperationPourDate(iso);
+    const isOff = estJourOff(iso);
 
     const cell = document.createElement("div");
     cell.className = "cal-day";
@@ -838,12 +853,14 @@ function rendreCalendrierAstreintes() {
     cell.title = [
       iso,
       ferie ? `Jour férié : ${ferie}` : null,
+      isOff ? "Jour off (sans ticket restaurant)" : null,
       savedMois ? `Astreinte enregistrée (paie ${savedMois})${savedAstLabel ? ` : ${savedAstLabel}` : ""}` : null,
       recup ? `Récupération ${recup.type} : ${fmt(recup.heures)} h${recup.libelle ? ` (${recup.libelle})` : ""}` : null,
       calActiveMode === "ferie" ? "Clic : basculer jour férié" :
       calActiveMode === "astreinte" ? "Clic : sélectionner/désélectionner astreinte" :
       calActiveMode === "recup" ? "Clic : cycle Récup. acquise → Récup. prise → Désélection" :
-      "Activez un bouton Férié, Astreinte ou Récupération pour éditer"
+      calActiveMode === "off" ? "Clic : ajouter/retirer Jour off" :
+      "Activez un bouton Férié, Astreinte, Récupération ou Jour off pour éditer"
     ].filter(Boolean).join(" — ");
 
     const topDiv = document.createElement("div");
@@ -864,6 +881,18 @@ function rendreCalendrierAstreintes() {
         modifierHeuresRecuperationDate(iso);
       };
       cell.appendChild(recTag);
+    }
+
+    if (isOff) {
+      const offTag = document.createElement("span");
+      offTag.className = "cal-off-tag";
+      offTag.textContent = "🚫 Off";
+      offTag.title = "Jour off (sans ticket restaurant) — cliquer pour retirer";
+      offTag.onclick = (e) => {
+        e.stopPropagation();
+        toggleJourOff(iso);
+      };
+      cell.appendChild(offTag);
     }
 
     const hrsDiv = document.createElement("div");
@@ -888,6 +917,10 @@ function rendreCalendrierAstreintes() {
       }
       if (calActiveMode === "recup") {
         cyclerRecuperationDate(iso);
+        return;
+      }
+      if (calActiveMode === "off") {
+        toggleJourOff(iso);
         return;
       }
     };

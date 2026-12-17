@@ -31,6 +31,7 @@ function creerDocJsonVide() {
     mois: [],
     astreintes: [],
     joursFeriesCustom: {},
+    joursOff: {},
     recuperations: {}
   };
 }
@@ -62,6 +63,7 @@ function chargerDepuisStorage() {
         mois: Array.isArray(parsed.mois) ? parsed.mois : [],
         astreintes: Array.isArray(parsed.astreintes) ? parsed.astreintes : [],
         joursFeriesCustom: parsed.joursFeriesCustom || {},
+        joursOff: normaliserJoursOffMap(parsed.joursOff),
         recuperations: parsed.recuperations || {}
       };
       return true;
@@ -880,6 +882,46 @@ function estJourFerie(isoStr) {
   return getJoursFeriesFranceMap(annee).get(isoStr) || null;
 }
 
+function normaliserJoursOffMap(raw) {
+  const out = {};
+  if (Array.isArray(raw)) {
+    raw.forEach((d) => {
+      const iso = String(d || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) out[iso] = true;
+    });
+  } else if (raw && typeof raw === "object") {
+    Object.entries(raw).forEach(([k, v]) => {
+      if (v && /^\d{4}-\d{2}-\d{2}$/.test(k)) out[k] = true;
+    });
+  }
+  return out;
+}
+
+function getJoursOffMap() {
+  if (!docJson.joursOff || typeof docJson.joursOff !== "object" || Array.isArray(docJson.joursOff)) {
+    docJson.joursOff = normaliserJoursOffMap(docJson.joursOff);
+  }
+  return docJson.joursOff;
+}
+
+function estJourOff(isoStr) {
+  return Boolean(getJoursOffMap()[isoStr]);
+}
+
+function getNbJoursOffDansMois(aaaaMm) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(aaaaMm || "").trim());
+  if (!match) return 0;
+  const prefix = `${match[1]}-${match[2]}-`;
+  const map = getJoursOffMap();
+  let count = 0;
+  Object.keys(map).forEach((iso) => {
+    if (map[iso] && iso.startsWith(prefix) && getDayOfWeekMon0(iso) <= 4 && !estJourFerie(iso)) {
+      count += 1;
+    }
+  });
+  return count;
+}
+
 function getRecuperationsMap() {
   if (!docJson.recuperations || typeof docJson.recuperations !== "object" || Array.isArray(docJson.recuperations)) {
     docJson.recuperations = {};
@@ -1125,6 +1167,7 @@ function appliquerDonneesJson(parsed, fileName = "") {
     mois: Array.isArray(parsed?.mois) ? parsed.mois : (Array.isArray(parsed) ? parsed : []),
     astreintes: Array.isArray(parsed?.astreintes) ? parsed.astreintes : [],
     joursFeriesCustom: parsed?.joursFeriesCustom && typeof parsed.joursFeriesCustom === "object" ? parsed.joursFeriesCustom : {},
+    joursOff: normaliserJoursOffMap(parsed?.joursOff),
     recuperations: parsed?.recuperations && typeof parsed.recuperations === "object" && !Array.isArray(parsed.recuperations) ? parsed.recuperations : {}
   };
 
@@ -1193,6 +1236,7 @@ function getJoursOuvresDansMois(aaaaMm) {
 function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
   const joursOuvres = getJoursOuvresDansMois(aaaaMm);
   const joursMois = getJoursDansMois(aaaaMm);
+  const joursOffMois = getNbJoursOffDansMois(aaaaMm);
   const isObj = opts && typeof opts === "object";
   const jp = numNullable(isObj ? opts.joursPresence : opts);
   const hBase = isObj ? num(opts.heuresBase) : 0;
@@ -1215,6 +1259,7 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
     return {
       joursOuvres,
       joursMois,
+      joursOffMois,
       ratioPresence,
       joursCongesPayes: cp,
       isManualAttendus: true,
@@ -1222,11 +1267,11 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
     };
   }
 
-  const joursTravaillesEstimes = Math.max(0, joursOuvres * ratioPresence - cp);
-  const ticketsAttendusExact = round2(joursTravaillesEstimes * (4 / 5));
+  const ticketsAttendusExact = round2(Math.max(0, joursOuvres * ratioPresence - joursOffMois - cp));
   return {
     joursOuvres,
     joursMois,
+    joursOffMois,
     ratioPresence,
     joursCongesPayes: cp,
     isManualAttendus: false,
