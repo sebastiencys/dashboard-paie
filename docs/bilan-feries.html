@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8" />
   <title>Dashboard Paie — Bilan Fériés & Récupérations</title>
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
+
 <body>
   <div id="appHeaderHost"></div>
 
@@ -12,17 +14,22 @@
   <div class="card" id="panelBilanFeries">
     <div class="analytics-header">
       <div>
-        <h2 style="margin:0;">Bilan : Astreintes en jours fériés & Récupérations</h2>
-        <p class="small" style="margin:2px 0 0;">Cumul des heures d'astreinte effectuées sur jours fériés (semaine / week-end) et des heures de récupération acquises et prises (jours fériés / hors jours fériés).</p>
+        <h2 style="margin:0;">Bilan : Astreintes & Récupérations</h2>
+        <p class="small" style="margin:2px 0 0;">Cumul des heures d'astreinte effectuées et des heures de récupération
+          acquises et prises.</p>
       </div>
     </div>
 
     <div id="bilanFeriesBody">
       <div class="bilan-note">
-        <strong>Mode de calcul :</strong> les heures d'astreinte sont ventilées <em>jour par jour</em> avec les règles de vos paramètres calendrier
-        (semaine&nbsp;: h/jour + majoration férié ; week-end&nbsp;: h/jour). <strong>Férié en semaine</strong> = lundi à vendredi, <strong>férié en week-end</strong> = samedi ou dimanche.
-        Pour les récupérations, un jour est classé « férié » quand la <em>date de la récupération</em> est un jour férié (légal ou personnalisé dans le calendrier).
-        Les récupérations se saisissent dans le calendrier (bouton <strong>Récupération</strong>). La période filtre les astreintes selon leur mois de paie et les récupérations selon leur date.
+        <strong>Mode de calcul :</strong> les heures d'astreinte sont ventilées <em>jour par jour</em> avec les règles
+        de vos paramètres calendrier
+        (semaine&nbsp;: h/jour + majoration férié ; week-end&nbsp;: h/jour). <strong>Férié en semaine</strong> = lundi à
+        vendredi, <strong>férié en week-end</strong> = samedi ou dimanche.
+        Pour les récupérations, un jour est classé « férié » quand la <em>date de la récupération</em> est un jour férié
+        (légal ou personnalisé dans le calendrier).
+        Les récupérations se saisissent dans le calendrier (bouton <strong>Récupération</strong>). La période filtre les
+        astreintes selon leur mois de paie et les récupérations selon leur date.
       </div>
 
       <div class="kpi-grid" id="bilanFeriesKpis"></div>
@@ -90,4 +97,5 @@
     initialiserApplication("bilan");
   </script>
 </body>
+
 </html>

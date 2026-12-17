@@ -66,7 +66,7 @@ function chargerDepuisStorage() {
       };
       return true;
     }
-  } catch {}
+  } catch { }
   return false;
 }
 
@@ -132,9 +132,9 @@ function monterBarreCommune(activePage) {
 
     <div class="card">
       <nav class="app-nav">
-        <a href="./index.html" class="nav-link ${activePage === "index" ? "active" : ""}">📋 Liste des mois & Références</a>
+        <a href="./index.html" class="nav-link ${activePage === "index" ? "active" : ""}">📋 Détails des mois</a>
         <a href="./calendrier.html" class="nav-link ${activePage === "calendrier" ? "active" : ""}">📅 Calendrier (Astreintes & Récup.)</a>
-        <a href="./bilan-feries.html" class="nav-link ${activePage === "bilan" ? "active" : ""}">🏖️ Bilan Fériés & Récupérations</a>
+        <a href="./bilan-feries.html" class="nav-link ${activePage === "bilan" ? "active" : ""}">🏖️ Bilan Astreintes & Récupérations</a>
         <a href="./analytics.html" class="nav-link ${activePage === "analytics" ? "active" : ""}">📊 Analyse & Graphiques</a>
       </nav>
 
@@ -319,7 +319,7 @@ function appliquerTheme(mode, sauvegarder = false) {
   if (sauvegarder) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
-    } catch (_) {}
+    } catch (_) { }
   }
 }
 
@@ -336,7 +336,7 @@ function initialiserTheme() {
       if (legacyDark === "1") saved = "dark";
       else if (legacyDark === "0") saved = "light";
     }
-  } catch (_) {}
+  } catch (_) { }
 
   if (saved !== "dark" && saved !== "light") {
     saved =
@@ -630,9 +630,9 @@ function deduirePlafondSSDepuisLignes(lignesCotis, brut = null) {
   const cible = liste.find((l) => {
     const lib = String(l?.libelle || "").toLowerCase();
     return lib.includes("sécurité sociale (tr 1)") ||
-           lib.includes("securite sociale (tr 1)") ||
-           lib.includes("complémentaire (tr 1)") ||
-           lib.includes("complementaire (tr 1)");
+      lib.includes("securite sociale (tr 1)") ||
+      lib.includes("complémentaire (tr 1)") ||
+      lib.includes("complementaire (tr 1)");
   }) || liste.find((l) => num(l?.plancher) === 0 && num(l?.plafond) > 0);
 
   if (!cible) return 0;
@@ -1091,7 +1091,7 @@ function remettreAZeroJson() {
 
   try {
     sessionStorage.removeItem("paie_periode_slider_range_session");
-  } catch {}
+  } catch { }
 
   sauvegarderDansStorage();
   rendrePageCourante();
@@ -1151,7 +1151,7 @@ async function initialiserApplication(activePage) {
         appliquerDonneesJson(await resp.json());
         return;
       }
-    } catch {}
+    } catch { }
   }
   rendrePageCourante();
 }
