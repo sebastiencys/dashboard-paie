@@ -126,9 +126,6 @@ function monterBarreCommune(activePage) {
     <div class="header-top">
       <div>
         <h1>Dashboard de suivi de paie</h1>
-        <p class="small" style="margin:0;">
-          Net imposable exact : <code>Net social + CSG/CRDS non déductible + Part patronale complémentaire santé</code>.
-        </p>
       </div>
       <button type="button" class="ghost" id="btnDarkMode" onclick="basculerModeSombre()">🌙 Mode sombre</button>
     </div>
@@ -899,7 +896,8 @@ function getRecuperationPourDate(isoStr) {
   const hDef = getReglesCalendrier().hRecupJour;
   const heures = (entry.heures !== undefined && entry.heures !== null && String(entry.heures).trim() !== "")
     ? num(entry.heures) : hDef;
-  return { type, heures: round2(heures) };
+  const libelle = typeof entry.libelle === "string" ? entry.libelle.trim() : "";
+  return { type, heures: round2(heures), libelle };
 }
 
 function getDayOfWeekMon0(isoStr) {

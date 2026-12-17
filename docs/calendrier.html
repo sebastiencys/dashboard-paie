@@ -107,14 +107,11 @@
             </label>
           </div>
 
-          <label>
-            Libellé / Commentaire astreinte (optionnel)
-            <input type="text" id="astreinteLibelle" placeholder="Ex. Astreinte week-end S48, Ast. jour férié..." style="text-align:left;" />
-          </label>
-
           <div id="astreinteDetailCalcul" class="small" style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:6px; padding:8px 10px; line-height:1.45;">
             Sélectionnez un ou plusieurs jours d'astreinte sur le calendrier à gauche.
           </div>
+
+          <div id="astreinteJoursLabels" style="display:flex; flex-direction:column; gap:5px; max-height:170px; overflow-y:auto;"></div>
 
           <div class="bar">
             <button type="button" onclick="enregistrerAstreinteSelectionnee()">Enregistrer les astreintes pour ce mois de paie</button>

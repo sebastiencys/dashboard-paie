@@ -2,8 +2,17 @@ const nowCalInit = new Date();
 let calAstYear = nowCalInit.getFullYear();
 let calAstMonth = nowCalInit.getMonth();
 let calSelectedDates = new Set();
+let calSelectedLabels = new Map();
 let astreinteMoisPaieVerrouille = false;
 let calActiveMode = null;
+
+function escapeHtmlCal(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function remplirChampsCalendrierConfig() {
   const regles = getReglesCalendrier();
@@ -120,8 +129,10 @@ function cyclerRecuperationDate(isoStr) {
     // 1er clic : Récupération acquise
     recups[isoStr] = { type: "acquise", heures: round2(hDef) };
   } else if (courant.type === "acquise") {
-    // 2e clic : Récupération prise (conserve le nombre d'heures saisi si modifié)
-    recups[isoStr] = { type: "prise", heures: courant.heures };
+    // 2e clic : Récupération prise (conserve le nombre d'heures et le libellé saisis)
+    const next = { type: "prise", heures: courant.heures };
+    if (courant.libelle) next.libelle = courant.libelle;
+    recups[isoStr] = next;
   } else {
     // 3e clic : Désélection
     delete recups[isoStr];
@@ -149,7 +160,21 @@ function modifierHeuresRecuperationDate(isoStr, nouvellesHeuresRaw = null) {
     alert("Veuillez saisir un nombre d'heures valide (≥ 0).");
     return;
   }
-  recups[isoStr] = { type: courant.type, heures: round2(parsed) };
+  const next = { type: courant.type, heures: round2(parsed) };
+  if (courant.libelle) next.libelle = courant.libelle;
+  recups[isoStr] = next;
+  rendreCalendrierAstreintes();
+  rendreResumeRecupGlobalEtMois();
+}
+
+function modifierLibelleRecuperationDate(isoStr, nouveauLibelle) {
+  const recups = getRecuperationsMap();
+  const courant = getRecuperationPourDate(isoStr);
+  if (!courant) return;
+  const lib = String(nouveauLibelle || "").trim();
+  const next = { type: courant.type, heures: courant.heures };
+  if (lib) next.libelle = lib;
+  recups[isoStr] = next;
   rendreCalendrierAstreintes();
   rendreResumeRecupGlobalEtMois();
 }
@@ -231,7 +256,22 @@ function rendreResumeRecupGlobalEtMois() {
     left.style.display = "flex";
     left.style.alignItems = "center";
     left.style.gap = "8px";
-    left.innerHTML = `<strong style="font-size:12px;">${entry.iso}</strong> ${tagHtml}`;
+    left.style.flex = "1";
+    left.style.minWidth = "0";
+    left.innerHTML = `<strong style="font-size:12px; white-space:nowrap;">${entry.iso}</strong> ${tagHtml}`;
+
+    const inpLib = document.createElement("input");
+    inpLib.type = "text";
+    inpLib.value = entry.libelle || "";
+    inpLib.placeholder = "Libellé (optionnel)";
+    inpLib.title = "Libellé optionnel pour cette récupération";
+    inpLib.style.flex = "1";
+    inpLib.style.minWidth = "110px";
+    inpLib.style.padding = "3px 6px";
+    inpLib.style.fontSize = "12px";
+    inpLib.style.textAlign = "left";
+    inpLib.onchange = () => modifierLibelleRecuperationDate(entry.iso, inpLib.value);
+    left.appendChild(inpLib);
 
     const right = document.createElement("div");
     right.style.display = "flex";
@@ -285,10 +325,18 @@ function changerMoisCalendrierAstreinte(delta) {
 
 function chargerDatesAstreintesPourMoisPaie(moisPaie, naviguerCalendrier = false) {
   calSelectedDates.clear();
+  calSelectedLabels.clear();
   const astMois = (Array.isArray(docJson.astreintes) ? docJson.astreintes : [])
     .filter((a) => a.moisPaie === moisPaie);
   astMois.forEach((a) => {
     (Array.isArray(a.dates) ? a.dates : []).forEach((d) => calSelectedDates.add(d));
+    if (a.libellesParJour && typeof a.libellesParJour === "object") {
+      Object.entries(a.libellesParJour).forEach(([d, lib]) => {
+        if (typeof lib === "string" && lib.trim()) {
+          calSelectedLabels.set(d, lib.trim());
+        }
+      });
+    }
   });
 
   if (naviguerCalendrier) {
@@ -307,6 +355,7 @@ function chargerDatesAstreintesPourMoisPaie(moisPaie, naviguerCalendrier = false
 
 function effacerSelectionCalendrier() {
   calSelectedDates.clear();
+  calSelectedLabels.clear();
   astreinteMoisPaieVerrouille = false;
   rendreCalendrierAstreintes();
   majCalculAstreinteSelectionnee();
@@ -480,11 +529,13 @@ function majCalculAstreinteSelectionnee() {
   const dates = [...calSelectedDates].sort();
   const inpHeures = document.getElementById("astreinteHeuresCalc");
   const detailBox = document.getElementById("astreinteDetailCalcul");
+  const labelsBox = document.getElementById("astreinteJoursLabels");
   if (!inpHeures || !detailBox) return;
 
   if (!dates.length) {
     inpHeures.value = 0;
     detailBox.innerHTML = "Sélectionnez un ou plusieurs jours d'astreinte sur le calendrier à gauche.";
+    if (labelsBox) labelsBox.innerHTML = "";
     return;
   }
 
@@ -494,6 +545,44 @@ function majCalculAstreinteSelectionnee() {
     <strong>Total calculé : ${fmt(res.heures)} h</strong> (${dates.length} jour(s))<br/>
     ${res.lignesDetail.map((l) => `• ${l}`).join("<br/>")}
   `;
+
+  if (labelsBox) {
+    labelsBox.innerHTML = "";
+    dates.forEach((iso) => {
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.gap = "8px";
+
+      const lblDate = document.createElement("strong");
+      lblDate.style.fontSize = "12px";
+      lblDate.style.minWidth = "82px";
+      lblDate.textContent = iso;
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = calSelectedLabels.get(iso) || "";
+      inp.placeholder = "Libellé optionnel pour ce jour...";
+      inp.style.flex = "1";
+      inp.style.padding = "4px 7px";
+      inp.style.fontSize = "12px";
+      inp.style.textAlign = "left";
+      inp.oninput = () => {
+        const val = inp.value.trim();
+        if (val) calSelectedLabels.set(iso, inp.value);
+        else calSelectedLabels.delete(iso);
+      };
+      inp.onchange = () => {
+        const val = inp.value.trim();
+        if (val) calSelectedLabels.set(iso, val);
+        else calSelectedLabels.delete(iso);
+      };
+
+      row.appendChild(lblDate);
+      row.appendChild(inp);
+      labelsBox.appendChild(row);
+    });
+  }
 
   const sel = document.getElementById("astreinteMoisPaie");
   if (sel && !astreinteMoisPaieVerrouille) {
@@ -536,21 +625,28 @@ function enregistrerAstreinteSelectionnee() {
   }
 
   const heures = num(document.getElementById("astreinteHeuresCalc")?.value);
-  const libelleInput = document.getElementById("astreinteLibelle");
   const res = calculerHeuresPourDatesAstreinte(dates);
-  const libelle = (libelleInput?.value || "").trim()
-    || (existantsMois.length === 1 && existantsMois[0].libelle ? existantsMois[0].libelle : `Astreintes ${moisPaie} (${res.resumeCourt})`);
+  const libelle = `Astreintes ${moisPaie} (${res.resumeCourt})`;
+
+  const libellesParJour = {};
+  dates.forEach((d) => {
+    const val = String(calSelectedLabels.get(d) || "").trim();
+    if (val) libellesParJour[d] = val;
+  });
 
   docJson.astreintes = docJson.astreintes.filter((a) => a.moisPaie !== moisPaie);
-  docJson.astreintes.push({
+  const entryAst = {
     id: "ast_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5),
     moisPaie,
     dates,
     heures: round2(heures),
     libelle
-  });
+  };
+  if (Object.keys(libellesParJour).length > 0) {
+    entryAst.libellesParJour = libellesParJour;
+  }
+  docJson.astreintes.push(entryAst);
 
-  if (libelleInput) libelleInput.value = "";
   majSelecteurMoisPaieAstreinte();
   rendreCalendrierAstreintes();
   majCalculAstreinteSelectionnee();
@@ -653,10 +749,13 @@ function rendreComparaisonAstreintesMois() {
   astMois.forEach((ast) => {
     const item = document.createElement("div");
     item.className = "astreinte-item-card";
-    const datesStr = Array.isArray(ast.dates) ? ast.dates.join(", ") : "";
+    const libMap = ast.libellesParJour && typeof ast.libellesParJour === "object" ? ast.libellesParJour : {};
+    const datesStr = Array.isArray(ast.dates)
+      ? ast.dates.map((d) => (libMap[d] ? `${d} (${escapeHtmlCal(libMap[d])})` : d)).join(", ")
+      : "";
     item.innerHTML = `
       <div>
-        <div style="font-size:12.5px; font-weight:700;">${ast.libelle} — <span style="color:var(--accent-title);">${fmt(ast.heures)} h</span></div>
+        <div style="font-size:12.5px; font-weight:700;">${escapeHtmlCal(ast.libelle)} — <span style="color:var(--accent-title);">${fmt(ast.heures)} h</span></div>
         <div class="small">Jours : ${datesStr}</div>
       </div>
       <button type="button" class="del-btn" onclick="supprimerAstreinte('${ast.id}')">Supprimer</button>
@@ -679,8 +778,15 @@ function rendreCalendrierAstreintes() {
   titre.textContent = `${nomsMois[calAstMonth]} ${calAstYear}`;
 
   const savedDatesMap = new Map();
+  const savedDayLabelsMap = new Map();
   (Array.isArray(docJson.astreintes) ? docJson.astreintes : []).forEach((a) => {
-    (a.dates || []).forEach((d) => savedDatesMap.set(d, a.moisPaie));
+    const libMap = a.libellesParJour && typeof a.libellesParJour === "object" ? a.libellesParJour : {};
+    (a.dates || []).forEach((d) => {
+      savedDatesMap.set(d, a.moisPaie);
+      if (typeof libMap[d] === "string" && libMap[d].trim()) {
+        savedDayLabelsMap.set(d, libMap[d].trim());
+      }
+    });
   });
 
   grid.innerHTML = "";
@@ -709,6 +815,7 @@ function rendreCalendrierAstreintes() {
     const ferie = estJourFerie(iso);
     const isSelected = calSelectedDates.has(iso);
     const savedMois = savedDatesMap.get(iso);
+    const savedAstLabel = savedDayLabelsMap.get(iso) || "";
     const recup = getRecuperationPourDate(iso);
 
     const cell = document.createElement("div");
@@ -731,8 +838,8 @@ function rendreCalendrierAstreintes() {
     cell.title = [
       iso,
       ferie ? `Jour férié : ${ferie}` : null,
-      savedMois ? `Astreinte enregistrée (paie ${savedMois})` : null,
-      recup ? `Récupération ${recup.type} : ${fmt(recup.heures)} h` : null,
+      savedMois ? `Astreinte enregistrée (paie ${savedMois})${savedAstLabel ? ` : ${savedAstLabel}` : ""}` : null,
+      recup ? `Récupération ${recup.type} : ${fmt(recup.heures)} h${recup.libelle ? ` (${recup.libelle})` : ""}` : null,
       calActiveMode === "ferie" ? "Clic : basculer jour férié" :
       calActiveMode === "astreinte" ? "Clic : sélectionner/désélectionner astreinte" :
       calActiveMode === "recup" ? "Clic : cycle Récup. acquise → Récup. prise → Désélection" :
