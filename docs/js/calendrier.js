@@ -347,8 +347,62 @@ function changerMoisCalendrierAstreinte(delta) {
     calAstMonth = 0;
     calAstYear += 1;
   }
+  const qj = document.getElementById("calQuickJump");
+  if (qj && !qj.classList.contains("hidden")) {
+    calQuickJumpYear = calAstYear;
+    rendreSelecteurMoisCalendrier();
+  }
   rendreCalendrierAstreintes();
   rendreResumeRecupGlobalEtMois();
+}
+
+let calQuickJumpYear = nowCalInit.getFullYear();
+
+function basculerSelecteurMoisCalendrier() {
+  const box = document.getElementById("calQuickJump");
+  if (!box) return;
+  const isHidden = box.classList.toggle("hidden");
+  if (!isHidden) {
+    calQuickJumpYear = calAstYear;
+    rendreSelecteurMoisCalendrier();
+  }
+}
+
+function changerAnneeSelecteurMois(delta) {
+  calQuickJumpYear += delta;
+  rendreSelecteurMoisCalendrier();
+}
+
+function allerAuMoisCalendrier(year, monthIndex) {
+  calAstYear = year;
+  calAstMonth = monthIndex;
+  const box = document.getElementById("calQuickJump");
+  if (box) box.classList.add("hidden");
+  rendreCalendrierAstreintes();
+  rendreResumeRecupGlobalEtMois();
+}
+
+function rendreSelecteurMoisCalendrier() {
+  const box = document.getElementById("calQuickJump");
+  if (!box) return;
+  const moisCourts = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Aoû", "Sep", "Oct", "Nov", "Déc"];
+
+  box.innerHTML = `
+    <div class="cal-quick-jump-header">
+      <div class="bar" style="gap:6px;">
+        <button type="button" class="ghost" style="padding:3px 8px;" onclick="changerAnneeSelecteurMois(-1)" title="Année précédente">◀</button>
+        <strong style="min-width:52px; text-align:center; font-size:13px;">${calQuickJumpYear}</strong>
+        <button type="button" class="ghost" style="padding:3px 8px;" onclick="changerAnneeSelecteurMois(1)" title="Année suivante">▶</button>
+      </div>
+      <button type="button" class="ghost" style="padding:3px 8px; font-size:11.5px;" onclick="basculerSelecteurMoisCalendrier()">Fermer ✕</button>
+    </div>
+    <div class="cal-quick-jump-grid">
+      ${moisCourts.map((nom, idx) => {
+        const isActive = calQuickJumpYear === calAstYear && idx === calAstMonth;
+        return `<button type="button" class="${isActive ? "active-month" : "ghost"}" style="padding:6px 4px; font-size:12px;" onclick="allerAuMoisCalendrier(${calQuickJumpYear}, ${idx})">${nom}</button>`;
+      }).join("")}
+    </div>
+  `;
 }
 
 function chargerDatesAstreintesPourMoisPaie(moisPaie, naviguerCalendrier = false) {
@@ -803,7 +857,7 @@ function rendreCalendrierAstreintes() {
     "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
     "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
   ];
-  titre.textContent = `${nomsMois[calAstMonth]} ${calAstYear}`;
+  titre.textContent = `${nomsMois[calAstMonth]} ${calAstYear} ▾`;
 
   const savedDatesMap = new Map();
   const savedDayLabelsMap = new Map();

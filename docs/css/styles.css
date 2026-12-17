@@ -458,6 +458,30 @@ body.dark .cal-cp-tag {
   color: #ffffff !important;
   border-color: #0369a1 !important;
 }
+.cal-quick-jump {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.cal-quick-jump-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cal-quick-jump-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.cal-quick-jump-grid button.active-month {
+  background: #2563eb;
+  color: #ffffff;
+}
 .cal-config-panel {
   background: var(--bg-card);
   border: 1px solid var(--border-card);

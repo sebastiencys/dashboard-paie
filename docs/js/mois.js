@@ -204,7 +204,7 @@ function majBadgeTicketsRestoMois() {
   const mt = calculerMontantTicketsRestoMois(nb, taux, true);
   const hList = lireHeuresMoisDepuisConteneur();
   const { heuresTravaillees: hTravForm, heuresBase: hBaseForm, heuresMaladie: hMalForm, heuresEntreeSortie: hEsForm } = calculerHeuresTravailleesEtPayees(hList, getHeuresBaseDepuisFormulaire(0));
-  const { joursOuvres, joursOffMois, joursMaladie, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(
+  const { joursOuvres, joursOffMois, joursMaladie, joursCongesPayes, joursRecupPriseMois, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(
     f.elements.mois?.value,
     {
       joursPresence: f.elements.joursPresence?.value,
@@ -218,7 +218,7 @@ function majBadgeTicketsRestoMois() {
   const ecart = round2(nb - ticketsAttendusExact);
   const modeTxt = isManualAttendus
     ? "Attendus (manuel)"
-    : `Théorique (${joursOuvres} j ouvrés${joursMaladie > 0 ? ` − ${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? ` − ${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? ` − ${joursCongesPayes} j CP` : ""})`;
+    : `Théorique (${joursOuvres} j ouvrés${joursMaladie > 0 ? ` − ${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? ` − ${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? ` − ${joursCongesPayes} j CP` : ""}${joursRecupPriseMois > 0 ? ` − ${joursRecupPriseMois} j réc.` : ""})`;
   badge.textContent = `Tickets rest. sal. : ${fmt(mt)} € (${nb} × ${fmt(taux)} €) · ${modeTxt} : ${fmt(ticketsAttendusExact)} (écart : ${ecart >= 0 ? "+" : ""}${fmt(ecart)})`;
 }
 
@@ -1593,7 +1593,7 @@ function rendreTableau() {
       m ? m.ticketsRestaurantSalarial : 0,
       hasExplicitTickets
     );
-    const { joursOuvres, joursOffMois, joursMaladie, ratioPresence, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(moisKey, {
+    const { joursOuvres, joursOffMois, joursMaladie, ratioPresence, joursCongesPayes, joursRecupPriseMois, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(moisKey, {
       joursPresence: row.joursPresence,
       heuresTravaillees,
       heuresBase: hBaseDed,
@@ -1613,7 +1613,7 @@ function rendreTableau() {
     const ticketsClasse = Math.abs(ecartTicketsMois) >= 1 ? "diff" : "ok";
     const modeAttendusTxt = isManualAttendus
       ? "Attendus (manuel)"
-      : `Attendus (${joursOuvres} j ouvrés hors fériés${joursMaladie > 0 ? `, −${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? `, −${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? `, −${joursCongesPayes} j CP` : ""}${ratioPresence < 1 ? `, prorata ${(ratioPresence * 100).toFixed(1)}%` : ""})`;
+      : `Attendus (${joursOuvres} j ouvrés hors fériés${joursMaladie > 0 ? `, −${joursMaladie} j mal.` : ""}${joursOffMois > 0 ? `, −${joursOffMois} j off` : ""}${joursCongesPayes > 0 ? `, −${joursCongesPayes} j CP` : ""}${joursRecupPriseMois > 0 ? `, −${joursRecupPriseMois} j réc.` : ""}${ratioPresence < 1 ? `, prorata ${(ratioPresence * 100).toFixed(1)}%` : ""})`;
     const ticketsTitle = [
       `Délivrés : ${nbTicketsMois} (${fmt(montantTicketsMois)} €)`,
       `${modeAttendusTxt} : ${fmt(ticketsAttendusExact)}`,

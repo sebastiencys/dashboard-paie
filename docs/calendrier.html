@@ -62,7 +62,7 @@
           <div class="cal-nav">
             <div class="bar" style="gap:6px;">
               <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(-1)" title="Mois précédent">◀</button>
-              <strong id="calTitreMois" style="min-width:140px; text-align:center; font-size:14px;">—</strong>
+              <button type="button" class="ghost" id="calTitreMois" onclick="basculerSelecteurMoisCalendrier()" title="Cliquer pour choisir rapidement un mois et une année" style="min-width:155px; text-align:center; font-size:14px; font-weight:700;">—</button>
               <button type="button" class="ghost" onclick="changerMoisCalendrierAstreinte(1)" title="Mois suivant">▶</button>
             </div>
 
@@ -75,6 +75,8 @@
               <button type="button" class="cal-mode-btn" id="btnModeCp" onclick="basculerModeCalendrier('cp')" title="Cliquer un jour ajoute ou retire un jour de congé payé (sans ticket restaurant). Recliquer désactive le mode.">🏖️ Congés payés</button>
             </div>
           </div>
+
+          <div id="calQuickJump" class="cal-quick-jump hidden"></div>
 
           <div id="calModeHelperBanner" class="small" style="margin-bottom:8px; padding:6px 9px; border-radius:6px; background:var(--bg-card); border:1px dashed var(--border-input);">
             Sélectionnez un mode ci-dessus (<strong>Férié</strong>, <strong>Astreinte</strong>, <strong>Récupération</strong>, <strong>Jour off</strong> ou <strong>Congés payés</strong>) pour modifier les jours du calendrier.

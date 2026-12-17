@@ -955,6 +955,24 @@ function getNbJoursCongesPayesDansMois(aaaaMm) {
   return count;
 }
 
+function getNbJoursRecupPriseDansMois(aaaaMm) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(aaaaMm || "").trim());
+  if (!match) return 0;
+  const prefix = `${match[1]}-${match[2]}-`;
+  const hJour = getReglesCalendrier().hRecupJour || 7;
+  const map = getRecuperationsMap();
+  let count = 0;
+  Object.keys(map).forEach((iso) => {
+    if (!iso.startsWith(prefix)) return;
+    if (getDayOfWeekMon0(iso) > 4 || estJourFerie(iso) || estJourOff(iso) || estJourCongePaye(iso)) return;
+    const recup = getRecuperationPourDate(iso);
+    if (recup && recup.type === "prise" && recup.heures > 0) {
+      count += Math.min(1, recup.heures / hJour);
+    }
+  });
+  return round2(count);
+}
+
 function getRecuperationsMap() {
   if (!docJson.recuperations || typeof docJson.recuperations !== "object" || Array.isArray(docJson.recuperations)) {
     docJson.recuperations = {};
@@ -1272,6 +1290,7 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
   const joursMois = getJoursDansMois(aaaaMm);
   const joursOffMois = getNbJoursOffDansMois(aaaaMm);
   const cp = getNbJoursCongesPayesDansMois(aaaaMm);
+  const recupPriseMois = getNbJoursRecupPriseDansMois(aaaaMm);
   const hJour = getReglesCalendrier().hRecupJour || 7;
   const isObj = opts && typeof opts === "object";
   const jp = numNullable(isObj ? opts.joursPresence : opts);
@@ -1295,6 +1314,7 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
       joursMaladie,
       ratioPresence,
       joursCongesPayes: cp,
+      joursRecupPriseMois: recupPriseMois,
       isManualAttendus: true,
       ticketsAttendusExact: round2(Math.max(0, manuelAttendus))
     };
@@ -1309,7 +1329,7 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
     joursBaseTravailles = Math.max(0, joursOuvres - joursMaladie);
   }
 
-  const ticketsAttendusExact = round2(Math.max(0, joursBaseTravailles - joursOffMois - cp));
+  const ticketsAttendusExact = round2(Math.max(0, joursBaseTravailles - joursOffMois - cp - recupPriseMois));
   return {
     joursOuvres,
     joursMois,
@@ -1317,6 +1337,7 @@ function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
     joursMaladie,
     ratioPresence,
     joursCongesPayes: cp,
+    joursRecupPriseMois: recupPriseMois,
     isManualAttendus: false,
     ticketsAttendusExact
   };
