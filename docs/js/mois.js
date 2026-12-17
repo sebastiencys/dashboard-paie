@@ -91,6 +91,10 @@ function preparerNouveauMois() {
   if (f.elements.plafondSS) {
     f.elements.plafondSS.value = mRefInit && mRefInit.plafondSS > 0 ? mRefInit.plafondSS : 0;
   }
+  if (f.elements.joursPresence) {
+    f.elements.joursPresence.value = "";
+  }
+  majJoursPresenceMois(false);
   if (f.elements.cotisationsPatronales) {
     f.elements.cotisationsPatronales.value = 0;
   }
@@ -126,6 +130,11 @@ function chargerMoisPourEdition(row) {
   const brutRowEdit = num(row.brut);
   const plafRowEdit = getPlafondSSMois(row, m);
   if (f.elements.plafondSS) f.elements.plafondSS.value = plafRowEdit;
+  if (f.elements.joursPresence) {
+    f.elements.joursPresence.value = (row.joursPresence !== undefined && row.joursPresence !== null && String(row.joursPresence).trim() !== "")
+      ? num(row.joursPresence) : "";
+  }
+  majJoursPresenceMois(false);
   if (f.elements.baseSS) {
     f.elements.baseSS.value = getBaseSSMois(row);
   }
@@ -1207,6 +1216,33 @@ function reinitialiserHeuresDepuisRef() {
   calculerMoisDepuisComposantes();
 }
 
+function majJoursPresenceMois(recalculerSiRenseigne = true) {
+  const f = document.getElementById("moisForm");
+  if (!f || !f.elements.joursPresence) return;
+  const joursMois = getJoursDansMois(f.elements.mois?.value);
+  f.elements.joursPresence.max = String(joursMois);
+  f.elements.joursPresence.placeholder = `Mois complet (${joursMois} j)`;
+  if (recalculerSiRenseigne && numNullable(f.elements.joursPresence.value) !== null) {
+    recalculerPlafondSSDepuisPresence();
+  }
+}
+
+function recalculerPlafondSSDepuisPresence() {
+  const f = document.getElementById("moisForm");
+  if (!f || !f.elements.plafondSS) return;
+  const pmssRef = getPlafondSSRef();
+  const joursMois = getJoursDansMois(f.elements.mois?.value);
+  const jp = numNullable(f.elements.joursPresence?.value);
+
+  if (jp === null) {
+    f.elements.plafondSS.value = round2(pmssRef);
+  } else {
+    const jpClamped = Math.max(0, Math.min(joursMois, jp));
+    f.elements.plafondSS.value = round2((pmssRef * jpClamped) / joursMois);
+  }
+  recalculerBaseSSDepuisBrutOuPlafond();
+}
+
 function recalculerBaseSSDepuisBrutOuPlafond() {
   const f = document.getElementById("moisForm");
   if (!f || !f.elements.baseSS) return;
@@ -1682,6 +1718,7 @@ document.getElementById("moisForm").addEventListener("submit", (e) => {
   const hTravVal = String(fd.get("heuresTravaillees") ?? "").trim() !== "" ? num(fd.get("heuresTravaillees")) : hTravCalc;
   const hPayVal = String(fd.get("heuresPayees") ?? "").trim() !== "" ? num(fd.get("heuresPayees")) : hPayCalc;
   const plafSSVal = num(fd.get("plafondSS"));
+  const joursPresenceVal = numNullable(fd.get("joursPresence"));
   const baseSSVal = String(fd.get("baseSS") ?? "").trim() !== "" ? num(fd.get("baseSS")) : calculerBaseSS(brutVal, plafSSVal);
   const cotisPatVal = num(fd.get("cotisationsPatronales"));
   const coutSalVal = round2(brutVal + cotisPatVal);
@@ -1692,6 +1729,7 @@ document.getElementById("moisForm").addEventListener("submit", (e) => {
     heuresTravaillees: hTravVal,
     heuresPayees: hPayVal,
     plafondSS: plafSSVal,
+    ...(joursPresenceVal !== null ? { joursPresence: round2(joursPresenceVal) } : {}),
     baseSS: baseSSVal,
     nbTicketsRestaurant: nbTicketsVal,
     partPatronaleMutuellePrevoyance: getPartPatCsgMois(brutVal, lignesCotis, true),

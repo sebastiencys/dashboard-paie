@@ -1163,6 +1163,15 @@ window.addEventListener("storage", (e) => {
   }
 });
 
+function getJoursDansMois(aaaaMm) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(aaaaMm || "").trim());
+  if (!match) return 30;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  if (month < 1 || month > 12) return 30;
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
 function moisSuivant(aaaaMm) {
   const match = /^(\d{4})-(\d{2})$/.exec(String(aaaaMm || "").trim());
   if (!match) return null;
