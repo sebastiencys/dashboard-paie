@@ -825,17 +825,17 @@ function rendreAnalytics() {
   rendreChartCotisationsSections();
   rendreContenuModalGraphique();
 
-  // 3. Tableau récapitulatif annuel (toujours sur l'ensemble des années pour comparaison)
+  // 3. Tableau récapitulatif annuel (filtré selon la période sélectionnée)
   const tbodyAnnuel = document.getElementById("tbodyAnnuel");
   if (tbodyAnnuel) {
     tbodyAnnuel.innerHTML = "";
-    if (!tri.length) {
+    if (!filtres.length) {
       tbodyAnnuel.innerHTML = `<tr><td colspan="16" style="text-align:center; color:var(--text-muted); padding:12px;">Aucune donnée annuelle disponible.</td></tr>`;
       return;
     }
 
     const parAnnee = new Map();
-    tri.forEach((d) => {
+    filtres.forEach((d) => {
       if (!parAnnee.has(d.annee)) parAnnee.set(d.annee, []);
       parAnnee.get(d.annee).push(d);
     });

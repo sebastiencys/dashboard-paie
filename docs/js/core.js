@@ -19,19 +19,23 @@ const fmt = (v) => num(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, ma
 const pct = (v) => (num(v) * 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
 const genGroupeId = () => "grp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
 
-let docJson = {
-  reference: { sectionsCollapsed: ["Famille"] },
-  calendrierConfig: {
-    astreinteHeuresSemaine: 16,
-    astreinteHeuresFerieSemaine: 7,
-    astreinteHeuresWeekend: 24,
-    recuperationHeuresJour: 7
-  },
-  mois: [],
-  astreintes: [],
-  joursFeriesCustom: {},
-  recuperations: {}
-};
+function creerDocJsonVide() {
+  return {
+    reference: { sectionsCollapsed: ["Famille"] },
+    calendrierConfig: {
+      astreinteHeuresSemaine: 16,
+      astreinteHeuresFerieSemaine: 7,
+      astreinteHeuresWeekend: 24,
+      recuperationHeuresJour: 7
+    },
+    mois: [],
+    astreintes: [],
+    joursFeriesCustom: {},
+    recuperations: {}
+  };
+}
+
+let docJson = creerDocJsonVide();
 
 function sauvegarderDansStorage() {
   try {
@@ -147,6 +151,7 @@ function monterBarreCommune(activePage) {
           <input id="nomExport" type="text" value="paie.json" style="width:155px; text-align:left;" />
         </label>
         <button type="button" class="ghost" onclick="exporterJson()">Exporter JSON</button>
+        <button type="button" class="ghost" onclick="remettreAZeroJson()" title="Effacer toutes les données chargées et repartir à zéro">🗑️ Remettre à zéro</button>
 
         <span id="refStatusPill" class="ref-pill inactive" style="margin-left:auto;">⚠️ Aucune référence</span>
 
@@ -1067,6 +1072,31 @@ function exporterJson() {
   a.download = finalName;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Réinitialise l'ensemble des données en mémoire et dans le stockage local
+ * afin de ne plus prendre en compte aucun JSON précédemment importé ou chargé.
+ */
+function remettreAZeroJson() {
+  if (!confirm("Voulez-vous vraiment remettre toutes les données à zéro (mois, référence, astreintes, récupérations) ?")) {
+    return;
+  }
+
+  docJson = creerDocJsonVide();
+  effacerErreurImportJson();
+
+  const inputImport = document.getElementById("jsonImport");
+  if (inputImport) inputImport.value = "";
+  const nomExport = document.getElementById("nomExport");
+  if (nomExport) nomExport.value = "paie.json";
+
+  try {
+    sessionStorage.removeItem("paie_periode_slider_range_session");
+  } catch {}
+
+  sauvegarderDansStorage();
+  rendrePageCourante();
 }
 
 function appliquerDonneesJson(parsed, fileName = "") {
