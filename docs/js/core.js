@@ -621,7 +621,7 @@ function calculerHeuresTravailleesEtPayees(hList, fallbackHeures = 0) {
   }
   const heuresPayees = round2(heuresBase + heuresAbsenceEntreeSortie);
   const heuresTravaillees = round2(heuresPayees + heuresAbsenceMaladie);
-  return { heuresTravaillees, heuresPayees, heuresMaladie: round2(heuresAbsenceMaladie) };
+  return { heuresTravaillees, heuresPayees, heuresMaladie: round2(heuresAbsenceMaladie), heuresBase: round2(heuresBase) };
 }
 
 function deduirePlafondSSDepuisLignes(lignesCotis, brut = null) {
@@ -1170,6 +1170,68 @@ function getJoursDansMois(aaaaMm) {
   const month = Number.parseInt(match[2], 10);
   if (month < 1 || month > 12) return 30;
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function getJoursOuvresDansMois(aaaaMm) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(aaaaMm || "").trim());
+  if (!match) return 20;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  if (month < 1 || month > 12) return 20;
+  const nbJours = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const mm = String(month).padStart(2, "0");
+  let joursOuvres = 0;
+  for (let d = 1; d <= nbJours; d++) {
+    const iso = `${year}-${mm}-${String(d).padStart(2, "0")}`;
+    if (getDayOfWeekMon0(iso) <= 4 && !estJourFerie(iso)) {
+      joursOuvres += 1;
+    }
+  }
+  return joursOuvres;
+}
+
+function calculerTicketsRestoAttendusMois(aaaaMm, opts = {}) {
+  const joursOuvres = getJoursOuvresDansMois(aaaaMm);
+  const joursMois = getJoursDansMois(aaaaMm);
+  const isObj = opts && typeof opts === "object";
+  const jp = numNullable(isObj ? opts.joursPresence : opts);
+  const hBase = isObj ? num(opts.heuresBase) : 0;
+  const hTrav = isObj ? numNullable(opts.heuresTravaillees) : null;
+  const hMaladie = isObj ? num(opts.heuresMaladie) : 0;
+  const cp = isObj ? Math.max(0, num(opts.joursCongesPayes)) : 0;
+  const manuelAttendus = isObj ? numNullable(opts.nbTicketsRestaurantAttendus) : null;
+
+  let ratioPresence = 1;
+  if (jp !== null) {
+    ratioPresence = Math.max(0, Math.min(joursMois, jp)) / joursMois;
+    if (hBase > 0 && hMaladie < 0) {
+      ratioPresence *= Math.max(0, 1 + hMaladie / hBase);
+    }
+  } else if (hBase > 0 && hTrav !== null) {
+    ratioPresence = Math.max(0, Math.min(1, hTrav / hBase));
+  }
+
+  if (manuelAttendus !== null) {
+    return {
+      joursOuvres,
+      joursMois,
+      ratioPresence,
+      joursCongesPayes: cp,
+      isManualAttendus: true,
+      ticketsAttendusExact: round2(Math.max(0, manuelAttendus))
+    };
+  }
+
+  const joursTravaillesEstimes = Math.max(0, joursOuvres * ratioPresence - cp);
+  const ticketsAttendusExact = round2(joursTravaillesEstimes * (4 / 5));
+  return {
+    joursOuvres,
+    joursMois,
+    ratioPresence,
+    joursCongesPayes: cp,
+    isManualAttendus: false,
+    ticketsAttendusExact
+  };
 }
 
 function moisSuivant(aaaaMm) {

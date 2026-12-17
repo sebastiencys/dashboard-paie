@@ -84,6 +84,12 @@ function preparerNouveauMois() {
   }
 
   f.elements.nbTicketsRestaurant.value = 0;
+  if (f.elements.joursCongesPayes) {
+    f.elements.joursCongesPayes.value = 0;
+  }
+  if (f.elements.nbTicketsRestaurantAttendus) {
+    f.elements.nbTicketsRestaurantAttendus.value = "";
+  }
   const mRefInit = getMetriquesRef();
   if (f.elements.tauxPasPct) {
     f.elements.tauxPasPct.value = mRefInit ? round2(mRefInit.tauxPas * 100) : 0;
@@ -118,6 +124,14 @@ function chargerMoisPourEdition(row) {
   });
   if (f.elements.nbTicketsRestaurant && (row.nbTicketsRestaurant === undefined || row.nbTicketsRestaurant === null)) {
     f.elements.nbTicketsRestaurant.value = 0;
+  }
+  if (f.elements.joursCongesPayes) {
+    f.elements.joursCongesPayes.value = (row.joursCongesPayes !== undefined && row.joursCongesPayes !== null && String(row.joursCongesPayes).trim() !== "")
+      ? num(row.joursCongesPayes) : 0;
+  }
+  if (f.elements.nbTicketsRestaurantAttendus) {
+    f.elements.nbTicketsRestaurantAttendus.value = (row.nbTicketsRestaurantAttendus !== undefined && row.nbTicketsRestaurantAttendus !== null && String(row.nbTicketsRestaurantAttendus).trim() !== "")
+      ? num(row.nbTicketsRestaurantAttendus) : "";
   }
   const hNormEdit = normaliserHeuresParTaux(row.heuresParTaux, m ? m.tauxHoraires : [], num(row.nbHeures));
   const { heuresTravaillees: hTravDed, heuresPayees: hPayDed } = calculerHeuresTravailleesEtPayees(hNormEdit, row.nbHeures);
@@ -195,7 +209,24 @@ function majBadgeTicketsRestoMois() {
   const nb = num(f.elements.nbTicketsRestaurant?.value);
   const taux = m ? m.ticketsRestaurantSalarial : 0;
   const mt = calculerMontantTicketsRestoMois(nb, taux, true);
-  badge.textContent = `Tickets rest. sal. : ${fmt(mt)} € (${nb} × ${fmt(taux)} €)`;
+  const hList = lireHeuresMoisDepuisConteneur();
+  const { heuresTravaillees: hTravForm, heuresBase: hBaseForm, heuresMaladie: hMalForm } = calculerHeuresTravailleesEtPayees(hList, getHeuresBaseDepuisFormulaire(0));
+  const { joursOuvres, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(
+    f.elements.mois?.value,
+    {
+      joursPresence: f.elements.joursPresence?.value,
+      heuresTravaillees: hTravForm,
+      heuresBase: hBaseForm,
+      heuresMaladie: hMalForm,
+      joursCongesPayes: f.elements.joursCongesPayes?.value,
+      nbTicketsRestaurantAttendus: f.elements.nbTicketsRestaurantAttendus?.value
+    }
+  );
+  const ecart = round2(nb - ticketsAttendusExact);
+  const modeTxt = isManualAttendus
+    ? "Attendus (manuel)"
+    : `Théorique (4j/sem., ${joursOuvres} j ouvrés${joursCongesPayes > 0 ? ` − ${joursCongesPayes} j CP` : ""})`;
+  badge.textContent = `Tickets rest. sal. : ${fmt(mt)} € (${nb} × ${fmt(taux)} €) · ${modeTxt} : ${fmt(ticketsAttendusExact)} (écart : ${ecart >= 0 ? "+" : ""}${fmt(ecart)})`;
 }
 
 function recalculerDepuisTicketsRestaurant() {
@@ -1225,6 +1256,7 @@ function majJoursPresenceMois(recalculerSiRenseigne = true) {
   if (recalculerSiRenseigne && numNullable(f.elements.joursPresence.value) !== null) {
     recalculerPlafondSSDepuisPresence();
   }
+  majBadgeTicketsRestoMois();
 }
 
 function recalculerPlafondSSDepuisPresence() {
@@ -1241,6 +1273,7 @@ function recalculerPlafondSSDepuisPresence() {
     f.elements.plafondSS.value = round2((pmssRef * jpClamped) / joursMois);
   }
   recalculerBaseSSDepuisBrutOuPlafond();
+  majBadgeTicketsRestoMois();
 }
 
 function recalculerBaseSSDepuisBrutOuPlafond() {
@@ -1523,12 +1556,15 @@ function rendreTableau() {
     tbody.appendChild(trVide);
   }
 
+  let cumulTicketsDelivres = 0;
+  let cumulTicketsAttendus = 0;
+
   tri.forEach((row) => {
     const moisKey = String(row.mois ?? "");
     const isExpanded = expandedMoisSet.has(moisKey);
 
     const hList = normaliserHeuresParTaux(row.heuresParTaux, m ? m.tauxHoraires : [], num(row.nbHeures) || (m ? m.nbHeures : 0));
-    const { heuresTravaillees: hTravDed, heuresPayees: hPayDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
+    const { heuresTravaillees: hTravDed, heuresPayees: hPayDed, heuresBase: hBaseDed, heuresMaladie: hMalDed } = calculerHeuresTravailleesEtPayees(hList, num(row.nbHeures));
     const heuresTravaillees = (row.heuresTravaillees !== undefined && row.heuresTravaillees !== null) ? num(row.heuresTravaillees) : hTravDed;
     const heuresPayees = (row.heuresPayees !== undefined && row.heuresPayees !== null) ? num(row.heuresPayees) : hPayDed;
     const detailHeuresTxt = hList.filter((x) => num(x.heures) !== 0).map((x) => `${x.libelle}: ${x.heures}h`).join(" · ") || "—";
@@ -1564,13 +1600,36 @@ function rendreTableau() {
       m ? m.ticketsRestaurantSalarial : 0,
       hasExplicitTickets
     );
+    const { joursOuvres, ratioPresence, joursCongesPayes, isManualAttendus, ticketsAttendusExact } = calculerTicketsRestoAttendusMois(moisKey, {
+      joursPresence: row.joursPresence,
+      heuresTravaillees,
+      heuresBase: hBaseDed,
+      heuresMaladie: hMalDed,
+      joursCongesPayes: row.joursCongesPayes,
+      nbTicketsRestaurantAttendus: row.nbTicketsRestaurantAttendus
+    });
+    const ecartTicketsMois = round2(nbTicketsMois - ticketsAttendusExact);
+    cumulTicketsDelivres = round2(cumulTicketsDelivres + nbTicketsMois);
+    cumulTicketsAttendus = round2(cumulTicketsAttendus + ticketsAttendusExact);
+    const ecartTicketsCumul = round2(cumulTicketsDelivres - cumulTicketsAttendus);
+
     const netAvantImpot = row.netAvantImpot !== undefined && row.netAvantImpot !== null
       ? num(row.netAvantImpot)
       : round2(netSocial - montantTicketsMois);
 
+    const ticketsClasse = Math.abs(ecartTicketsMois) >= 1 ? "diff" : "ok";
+    const modeAttendusTxt = isManualAttendus
+      ? "Attendus (manuel)"
+      : `Attendus (4j/sem., ${joursOuvres} j ouvrés hors fériés${joursCongesPayes > 0 ? `, −${joursCongesPayes} j CP` : ""}${ratioPresence < 1 ? `, prorata ${(ratioPresence * 100).toFixed(1)}%` : ""})`;
+    const ticketsTitle = [
+      `Délivrés : ${nbTicketsMois} (${fmt(montantTicketsMois)} €)`,
+      `${modeAttendusTxt} : ${fmt(ticketsAttendusExact)}`,
+      `Écart mois : ${ecartTicketsMois >= 0 ? "+" : ""}${fmt(ecartTicketsMois)}`,
+      `Écart cumulé à date : ${ecartTicketsCumul >= 0 ? "+" : ""}${fmt(ecartTicketsCumul)}`
+    ].join(" · ");
     const ticketsTxt = hasExplicitTickets
-      ? `${nbTicketsMois} (${fmt(montantTicketsMois)} €)`
-      : `${fmt(montantTicketsMois)} €`;
+      ? `${nbTicketsMois} / ${fmt(ticketsAttendusExact)} (${ecartTicketsMois >= 0 ? "+" : ""}${fmt(ecartTicketsMois)})`
+      : `0 / ${fmt(ticketsAttendusExact)} (${fmt(montantTicketsMois)} €)`;
 
     const tauxCotis = brut ? cotisations / brut : 0;
     const tauxPasMois = netImposable ? pas / netImposable : 0;
@@ -1619,7 +1678,7 @@ function rendreTableau() {
       <td><span class="chevron">▶</span> <strong>${moisKey}</strong></td>
       <td class="${heuresCellClasse}" title="${heuresCellTitle}">${fmt(heuresTravaillees)} / <strong>${fmt(heuresPayees)}</strong> h</td>
       <td>${fmt(plafondSS)} / <strong>${fmt(baseSS)}</strong></td>
-      <td>${ticketsTxt}</td>
+      <td class="${ticketsClasse}" title="${ticketsTitle}">${ticketsTxt}</td>
       <td style="text-align:left">${detailHeuresTxt}</td>
       <td>${fmt(totalLignesMois)}</td>
       <td>${fmt(brut)}</td>
@@ -1703,6 +1762,19 @@ function rendreTableau() {
     }
   });
 
+  const pillTickets = document.getElementById("ticketsRestoCumulPill");
+  if (pillTickets) {
+    if (tri.length === 0) {
+      pillTickets.className = "ref-pill active";
+      pillTickets.textContent = "Tickets rest. cumulés (4j/sem.) : —";
+    } else {
+      const ecartCumulTotal = round2(cumulTicketsDelivres - cumulTicketsAttendus);
+      const discordance = Math.abs(ecartCumulTotal) >= 1;
+      pillTickets.className = discordance ? "ref-pill inactive" : "ref-pill active";
+      pillTickets.textContent = `${discordance ? "⚠️ Discordance" : "✓ Cohérent"} tickets rest. cumulés : ${cumulTicketsDelivres} délivrés / ${fmt(cumulTicketsAttendus)} attendus (écart : ${ecartCumulTotal >= 0 ? "+" : ""}${fmt(ecartCumulTotal)})`;
+    }
+  }
+
   document.getElementById("status").textContent = `${tri.length} mois`;
 }
 
@@ -1713,6 +1785,8 @@ document.getElementById("moisForm").addEventListener("submit", (e) => {
   const heuresList = lireHeuresMoisDepuisConteneur();
   const brutVal = num(fd.get("brut"));
   const nbTicketsVal = num(fd.get("nbTicketsRestaurant"));
+  const joursCongesVal = numNullable(fd.get("joursCongesPayes"));
+  const nbTicketsAttendusVal = numNullable(fd.get("nbTicketsRestaurantAttendus"));
   const nbHeuresVal = heuresList.length > 0 ? num(heuresList[0].heures) : getHeuresBaseDepuisFormulaire(0);
   const { heuresTravaillees: hTravCalc, heuresPayees: hPayCalc } = calculerHeuresTravailleesEtPayees(heuresList, nbHeuresVal);
   const hTravVal = String(fd.get("heuresTravaillees") ?? "").trim() !== "" ? num(fd.get("heuresTravaillees")) : hTravCalc;
@@ -1732,6 +1806,8 @@ document.getElementById("moisForm").addEventListener("submit", (e) => {
     ...(joursPresenceVal !== null ? { joursPresence: round2(joursPresenceVal) } : {}),
     baseSS: baseSSVal,
     nbTicketsRestaurant: nbTicketsVal,
+    ...(joursCongesVal !== null && joursCongesVal > 0 ? { joursCongesPayes: round2(joursCongesVal) } : {}),
+    ...(nbTicketsAttendusVal !== null ? { nbTicketsRestaurantAttendus: round2(nbTicketsAttendusVal) } : {}),
     partPatronaleMutuellePrevoyance: getPartPatCsgMois(brutVal, lignesCotis, true),
     heuresParTaux: heuresList,
     lignesBrut: lireLignesDepuisConteneur("moisLignesContainer"),
