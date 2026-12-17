@@ -801,7 +801,7 @@ function rendreComparaisonAstreintesMois() {
 
   if (!trouveBulletin) {
     badge.className = "badge";
-    badge.textContent = `Calendrier : ${fmt(totalCal)} h · Bulletin non saisi`;
+    badge.textContent = `Calendrier : ${totalCal} h · Bulletin non saisi`;
     compDetail.innerHTML = `Aucun bulletin enregistré pour <strong>${moisPaie}</strong>. Total d'astreintes rattachées : <strong>${totalCal} h</strong>.` +
       (totalCal > 0 ? ` <button type="button" class="edit-btn" style="margin-left:6px;" onclick="appliquerHeuresAstreintesAuMois('${moisPaie}', ${totalCal})">Créer le mois avec ${fmt(totalCal)} h</button>` : "");
   } else {

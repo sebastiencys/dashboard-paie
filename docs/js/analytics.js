@@ -784,7 +784,7 @@ function rendreAnalytics() {
           <span class="kpi-label">Cumul Heures (Trav. / Payées)</span>
           <span class="kpi-val">${fmt(sumHTrav)} h / ${fmt(sumHPay)} h</span>
           <span class="kpi-sub">${diffHMaladie > 0 ? `Dont ${fmt(diffHMaladie)} h maladie/abs. payées` : "Aucune heure d'absence maladie"}</span>
-          <span class="kpi-sub">${sumHAst > 0 ? `Cumul astreintes : <strong>${fmt(sumHAst)} h</strong>` : "Aucune heure d'astreinte"}</span>
+          <span class="kpi-sub">${sumHAst > 0 ? `Cumul astreintes : <strong>${sumHAst} h</strong>` : "Aucune heure d'astreinte"}</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">Cumul Base SS / Plafond SS</span>
